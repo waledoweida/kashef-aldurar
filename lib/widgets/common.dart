@@ -63,7 +63,13 @@ class GoldBanner extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.brightness_7_rounded, color: AppColors.goldLight, size: 16),
         const SizedBox(width: 10),
-        Text(text, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+        // FittedBox: مع خط الموبايل الكبير الكلام بيصغر شوية بدل ما يخرج برّه اللافتة
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+          ),
+        ),
         const SizedBox(width: 10),
         const Icon(Icons.brightness_7_rounded, color: AppColors.goldLight, size: 16),
       ]),

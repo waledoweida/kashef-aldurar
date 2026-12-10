@@ -48,7 +48,7 @@ void main() {
       print('SHOT:${i.toString().padLeft(2, '0')}_${f.id}');
       await Future<void>.delayed(const Duration(seconds: 3));
       i++;
-      await tester.pageBack();
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pump(const Duration(seconds: 1));
     }
     // ignore: avoid_print

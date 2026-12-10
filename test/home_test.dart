@@ -33,6 +33,12 @@ Future<void> openFeature(WidgetTester tester, String id) async {
   }
 }
 
+/// رجوع للشاشة اللي قبلها من الـ Navigator مباشرة (زرار الرجوع في AppBar بيختلف شكله من نسخة فلاتر للتانية)
+Future<void> goBack(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator)).pop();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('الرئيسية فيها كارت لكل ميزة وبالعربي من اليمين', (tester) async {
     await pumpApp(tester);
@@ -61,10 +67,9 @@ void main() {
       await tester.tap(tap);
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.descendant(of: find.byKey(const ValueKey('round_count')), matching: find.text('3')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('round_count'))).data, '3');
     // نقفل الشاشة عشان تايمر إرسال التسبيحات يتلغي
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await goBack(tester);
   });
 
   testWidgets('المواقيت بتظهر من أول فتحة (القاهرة)', (tester) async {
@@ -74,7 +79,6 @@ void main() {
     expect(find.textContaining('القاهرة'), findsWidgets);
     expect(find.byKey(const ValueKey('countdown')), findsOneWidget);
     // التايمر بيتقفل مع الشاشة
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await goBack(tester);
   });
 }

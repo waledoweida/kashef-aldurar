@@ -237,10 +237,11 @@ class _TargetPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+    // Wrap بدل Row: في الموبايلات الضيقة أو الخط الكبير الاختيارات بتنزل سطر جديد بدل ما تتقص
+    return Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
       for (final t in tasbeehTargets)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: EdgeInsets.zero,
           child: ChoiceChip(
             label: Text(t == 0 ? '∞' : '$t'),
             selected: store.target == t,
