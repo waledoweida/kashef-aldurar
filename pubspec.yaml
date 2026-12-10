@@ -1,0 +1,41 @@
+name: kashef_aldurar
+description: "كاشف الدرر"
+publish_to: 'none'
+
+# رقم النسخة (قبل +) بيتغيّر بـ tool/new_release.py بس، عشان كل نسخة يبقى ليها ملف تغييرات ورسالة تحديث.
+# رقم البناء (بعد +) بيتحط تلقائي من GitHub Actions، فالرقم اللي هنا مالوش لازمة في البناء.
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  # نسخة فلاتر الثابتة: الـ CI بيقراها من هنا (flutter-version-file)، فمكانها الوحيد هنا.
+  # تغييرها قرار مقصود في commit لوحده، مش تحديث تلقائي.
+  flutter: 3.50.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  firebase_core: any
+  cloud_firestore: any
+  firebase_messaging: any
+  firebase_app_check: any
+  shared_preferences: any
+  just_audio: any
+  audio_service: any
+  path_provider: any
+  http: any
+  package_info_plus: any
+  url_launcher: any
+  geolocator: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: any
+
+flutter:
+  uses-material-design: true

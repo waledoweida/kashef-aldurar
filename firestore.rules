@@ -1,0 +1,65 @@
+rules_version = '2';
+// قواعد Firestore لمشروع كاشف الدرر. بتتنشر من Firebase Console ← Firestore ← Rules
+// (أو firebase deploy --only firestore:rules). أي حاجة مش مذكورة هنا ممنوعة.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // لوحة التحكم (waledoweida.com/kashef-admin) بتدخل بحساب جوجل ده بس
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == "abwwydtwlydahmd@gmail.com";
+    }
+
+    // إعدادات التطبيق: رسالة التحديث (اختيارية) والإذاعات. التطبيق يقرا، اللوحة تكتب
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // عدّادات الاستخدام والأعطال المجهولة (lib/services/analytics.dart):
+    // الجهاز بيبعت ملخص يوم واحد مرة واحدة، ومايقدرش يقرا أو يعدّل. اللوحة بس اللي تقرا.
+    function smallMap(d, k) {
+      return !(k in d) || (d[k] is map && d[k].size() <= 40);
+    }
+    match /usage/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if id.matches('^[a-z0-9]{10,40}_[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['d', 'v', 'feat', 'act', 'err'])
+        && request.resource.data.d is string
+        && id.matches('^.*_' + request.resource.data.d + '$')
+        && request.resource.data.v is string
+        && request.resource.data.v.size() <= 20
+        && smallMap(request.resource.data, 'feat')
+        && smallMap(request.resource.data, 'act')
+        && smallMap(request.resource.data, 'err');
+    }
+
+    // السبحة المليونية: أي حد يقرا ويزوّد، بس الزيادة في المرة الواحدة محدودة (maxBatch = 2000
+    // في tasbeeh_store.dart) ومايقدرش ينقّص. الهدف (goal) بيتغيّر من اللوحة بس.
+    match /tasbeeh/{id} {
+      allow read: if true;
+      allow create: if id == 'global'
+        && request.resource.data.keys().hasOnly(['total', 'by'])
+        && request.resource.data.total is int
+        && request.resource.data.total > 0
+        && request.resource.data.total <= 2000;
+      allow update: if id == 'global' && (isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['total', 'by'])
+        && request.resource.data.total is int
+        && request.resource.data.total > resource.data.total
+        && request.resource.data.total <= resource.data.total + 2000
+        && request.resource.data.by is map
+        && request.resource.data.by.size() <= 20
+      ));
+      allow delete: if isAdmin();
+    }
+
+    // سجل الإشعارات اللي اتبعتت من اللوحة
+    match /pushes/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

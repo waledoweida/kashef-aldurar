@@ -1,0 +1,50 @@
+name: Check
+
+# فحص سريع مع كل push على أي فرع: قواعد المشروع + flutter analyze + الاختبارات
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Project rules
+        run: bash tool/check_rules.sh
+
+      # نسخة فلاتر من pubspec.yaml (environment.flutter) بس، عشان ماتتغيّرش لوحدها
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Analyze
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analyze.log 2>&1
+          status=$?
+          cat analyze.log
+          grep -E '^\s*(error|warning) •' analyze.log | head -n 60 | while IFS= read -r line; do
+            lvl=$(echo "$line" | grep -q '^\s*error' && echo error || echo warning)
+            echo "::$lvl title=analyze::$(echo "$line" | sed 's/%/%25/g')"
+          done
+          exit $status
+
+      - name: Tests
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter expanded > test.log 2>&1
+          status=$?
+          cat test.log
+          if [ $status -ne 0 ]; then
+            msg=$(grep -v '^\s*$' test.log | tail -n 80 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=tests failed::$msg"
+          fi
+          exit $status
