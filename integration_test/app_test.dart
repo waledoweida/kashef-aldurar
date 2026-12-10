@@ -31,11 +31,14 @@ void main() {
     var i = 2;
     for (final f in features) {
       final card = find.byKey(ValueKey('card_${f.id}'));
-      await tester.scrollUntilVisible(card, 200);
+      await tester.scrollUntilVisible(card, 150);
+      await tester.ensureVisible(card);
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(card);
       // شاشة المواقيت فيها عدّاد كل ثانية فـ pumpAndSettle مش هيخلص؛ pump بوقت محدد
       await tester.pump(const Duration(seconds: 1));
       if (f.id == 'tasbeeh') {
+        await tester.ensureVisible(find.byKey(const ValueKey('tasbeeh_tap')));
         for (var k = 0; k < 7; k++) {
           await tester.tap(find.byKey(const ValueKey('tasbeeh_tap')));
           await tester.pump(const Duration(milliseconds: 80));
