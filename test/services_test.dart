@@ -84,7 +84,9 @@ void main() {
       for (var i = 1; i < order.length; i++) {
         expect(order[i].isAfter(order[i - 1]), isTrue, reason: '${Prayer.values[i]}');
       }
-      expect(t[Prayer.dhuhr].hour, inInclusiveRange(11, 13));
+      // الضهر في القاهرة حوالي 9:55 بتوقيت جرينتش؛ بنقارن بـ UTC عشان الاختبار مايعتمدش على منطقة جهاز الـ CI
+      final d = t[Prayer.dhuhr].toUtc();
+      expect(d.hour * 60 + d.minute, inInclusiveRange(9 * 60 + 40, 10 * 60 + 10));
     });
 
     test('بعد العشاء الصلاة الجاية فجر بكرة', () {
