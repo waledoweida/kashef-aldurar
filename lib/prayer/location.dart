@@ -33,7 +33,7 @@ Future<String?> detectLocation(PrayerSettings s) async {
     final place = await KashefNative.placeName(pos.latitude, pos.longitude)
         .timeout(const Duration(seconds: 10), onTimeout: () => null);
     final name = place?['locality'] ?? place?['admin'] ?? (km < 40 ? city.name : S.t('loc_current'));
-    await s.setPosition(pos.latitude, pos.longitude, name ?? city.name,
+    await s.setPosition(pos.latitude, pos.longitude, name,
         method: methodForCountry(place?['country']) ?? (km < 400 ? city.method : null));
     return null;
   } catch (_) {
