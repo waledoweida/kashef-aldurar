@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- كل الاتصالات https، ماعدا سيرفرات بث الإذاعة: Radiojar ساعات بيحوّل البث لرابط http،
+     وأندرويد بيمنعه من غير الإعداد ده فالإذاعة تقف. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">radiojar.com</domain>
+    </domain-config>
+</network-security-config>

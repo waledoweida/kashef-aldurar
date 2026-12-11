@@ -10,6 +10,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = AppScope.of(context).settings;
+    final prayer = AppScope.of(context).prayer;
     return Scaffold(
       appBar: AppBar(title: Text(S.t('settings'))),
       body: ListenableBuilder(
@@ -39,6 +40,24 @@ class SettingsScreen extends StatelessWidget {
               RadioListTile<ThemeMode>(value: ThemeMode.system, title: Text(S.t('theme_system'))),
               RadioListTile<ThemeMode>(value: ThemeMode.light, title: Text(S.t('theme_light'))),
               RadioListTile<ThemeMode>(value: ThemeMode.dark, title: Text(S.t('theme_dark'))),
+            ]),
+          ),
+          const Divider(),
+          ListTile(title: Text(S.t('adhkar_remind'), style: const TextStyle(fontWeight: FontWeight.w700))),
+          ListenableBuilder(
+            listenable: prayer,
+            builder: (context, _) => Column(children: [
+              for (final kind in ['morning', 'evening'])
+                SwitchListTile(
+                  key: ValueKey('settings_adhkar_$kind'),
+                  title: Text(S.t('f_$kind')),
+                  subtitle: Text(S.t('adhkar_remind_${kind}_sub')),
+                  value: prayer.adhkarAlert(kind),
+                  onChanged: (v) {
+                    prayer.setAdhkarAlert(kind, v);
+                    if (v) Analytics.action(kind, 'reminder_on');
+                  },
+                ),
             ]),
           ),
         ]),

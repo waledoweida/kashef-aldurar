@@ -35,6 +35,10 @@ perms = [
 block = "".join(f'    <uses-permission android:name="{p}"/>\n' for p in perms if p not in m)
 m = m.replace("<application", block + "    <application", 1)
 
+# الإذاعة: http مسموح لسيرفرات البث بس (tool/android_res/xml/network_security_config.xml)
+if "networkSecurityConfig" not in m:
+    m = m.replace("<application", '<application android:networkSecurityConfig="@xml/network_security_config"', 1)
+
 # فتح رابط جوجل بلاي من رسالة التحديث (أندرويد 11+ محتاج يعرف إن التطبيق بيفتح روابط)
 if "android.intent.action.VIEW" not in m.split("<application")[0]:
     m = m.replace("<application", """<queries>

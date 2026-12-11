@@ -14,6 +14,9 @@ class AppColors {
 
 const double cardRadius = 28;
 
+/// خط المصحف (assets/fonts/AmiriQuran-Regular.ttf)
+const quranFont = 'AmiriQuran';
+
 ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
@@ -32,6 +35,11 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: scheme.surface,
       foregroundColor: dark ? Colors.white : AppColors.greenDark,
       elevation: 0,
+    ),
+    tabBarTheme: TabBarThemeData(
+      indicatorColor: AppColors.gold,
+      labelColor: dark ? AppColors.goldLight : AppColors.greenDark,
+      unselectedLabelColor: AppColors.textMuted,
     ),
     cardTheme: CardThemeData(
       color: dark ? const Color(0xFF1C2420) : AppColors.card,

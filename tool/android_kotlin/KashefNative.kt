@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.location.Geocoder
@@ -53,6 +54,9 @@ object KashefNative {
                         val names = JSONObject((call.argument<Map<String, String>>("names") ?: emptyMap<String, String>()) as Map<*, *>)
                         val alerts = call.argument<Boolean>("alerts") ?: false
                         val pinned = call.argument<Boolean>("pinned") ?: false
+                        val adhkarM = call.argument<Boolean>("adhkarMorning") ?: false
+                        val adhkarE = call.argument<Boolean>("adhkarEvening") ?: false
+                        val adhkarTitles = JSONObject((call.argument<Map<String, String>>("adhkarTitles") ?: emptyMap<String, String>()) as Map<*, *>)
                         prefs(ctx).edit()
                             .putString(PrayerAlarms.KEY_DAYS, days.toString())
                             .putString(PrayerAlarms.KEY_NAMES, names.toString())
@@ -60,9 +64,12 @@ object KashefNative {
                             .putString(PrayerAlarms.KEY_TITLE, call.argument<String>("alertTitle") ?: "")
                             .putBoolean(PrayerAlarms.KEY_ALERTS, alerts)
                             .putBoolean(PrayerAlarms.KEY_PINNED, pinned)
+                            .putBoolean(PrayerAlarms.KEY_ADHKAR_M, adhkarM)
+                            .putBoolean(PrayerAlarms.KEY_ADHKAR_E, adhkarE)
+                            .putString(PrayerAlarms.KEY_ADHKAR_TITLES, adhkarTitles.toString())
                             .apply()
                         // الإذن بيتطلب بس لما المستخدم يشغّل حاجة محتاجاه، مش أول ما التطبيق يفتح
-                        if (alerts || pinned) askNotificationPermission(activity)
+                        if (alerts || pinned || adhkarM || adhkarE) askNotificationPermission(activity)
                         PrayerAlarms.refresh(ctx)
                         result.success(true)
                     }
@@ -78,6 +85,15 @@ object KashefNative {
                     "showNotification" -> {
                         show(ctx, CH_GENERAL, (System.currentTimeMillis() % 100000).toInt(),
                             call.argument<String>("title") ?: "", call.argument<String>("body") ?: "")
+                        result.success(true)
+                    }
+                    "shareText" -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                            call.argument<String>("subject")?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+                        }
+                        activity.startActivity(Intent.createChooser(send, null))
                         result.success(true)
                     }
                     "vibrate" -> {
