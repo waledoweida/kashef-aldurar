@@ -24,6 +24,9 @@ class KashefNative {
     required bool alerts,
     required bool pinned,
     required String alertTitle,
+    String voice = 'system',
+    String stopLabel = '',
+    String voiceChannelName = '',
     bool adhkarMorning = false,
     bool adhkarEvening = false,
     Map<String, String> adhkarTitles = const {},
@@ -35,10 +38,19 @@ class KashefNative {
         'alerts': alerts,
         'pinned': pinned,
         'alertTitle': alertTitle,
+        'voice': voice,
+        'stopLabel': stopLabel,
+        'voiceChannelName': voiceChannelName,
         'adhkarMorning': adhkarMorning,
         'adhkarEvening': adhkarEvening,
         'adhkarTitles': adhkarTitles,
       });
+
+  /// معاينة صوت أذان من res/raw قبل اختياره. بترجع مدته بالملّي ثانية (null لو الملف مش موجود).
+  /// بنشغّله بـ MediaPlayer في أندرويد مش بمشغّل التلاوة، عشان مايقطعش القرآن ولا الإذاعة في الخلفية.
+  static Future<int?> previewAdhan(String raw) => _call<int>('previewAdhan', {'raw': raw});
+
+  static Future<void> stopAdhanPreview() => _call('stopAdhanPreview');
 
   /// إجمالي السبحة للويدجت (بيتعرض حتى والتطبيق مقفول)
   static Future<void> setTasbeehWidget({required int mine, required int all, required String label}) =>

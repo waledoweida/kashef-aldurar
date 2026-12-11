@@ -10,6 +10,11 @@ class AppColors {
   static const background = Color(0xFFF6F7F3);
   static const card = Colors.white;
   static const textMuted = Color(0xFF7A7F7A);
+
+  /// كارت مواقيت الصلاة في الرئيسية (كحلي ودهبي زي التصميم اللي صاحب المشروع اختاره)
+  static const navy = Color(0xFF1F2D47);
+  static const navyDark = Color(0xFF16213A);
+  static const sand = Color(0xFFF6E7B8);
 }
 
 const double cardRadius = 28;

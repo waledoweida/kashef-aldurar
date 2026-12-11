@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../features.dart';
+import '../home/prayer_home_card.dart';
 import '../l10n/strings.dart';
 import '../services/analytics.dart';
 import '../theme.dart';
@@ -29,9 +30,14 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: CustomScrollView(slivers: [
+        // مواقيت الصلاة فوق خالص، وتحتها «ابدأ الأذكار» لما ييجي وقتها
+        const SliverPadding(
+          padding: EdgeInsets.fromLTRB(14, 8, 14, 18),
+          sliver: SliverToBoxAdapter(child: PrayerHomeSection()),
+        ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 20),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Center(child: GoldBanner(S.t('home_header'))),
           ),
         ),
@@ -81,7 +87,9 @@ class FeatureCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: const RadialGradient(colors: [AppColors.green, AppColors.greenDark]),
                 border: Border.all(color: AppColors.gold, width: 2.5),
-                boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+                boxShadow: [
+                  BoxShadow(color: AppColors.gold.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))
+                ],
               ),
               child: Icon(feature.icon, color: AppColors.goldLight, size: 30),
             ),

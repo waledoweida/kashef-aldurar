@@ -53,6 +53,13 @@ jobs:
           KASHEF_KEY_PASSWORD: ${{ secrets.KASHEF_KEY_PASSWORD }}
         run: bash tool/prepare_android.sh
 
+      # أصوات الأذان: بتتنزّل من Wikimedia Commons هنا بس (مش جوه المستودع)، وأي ملف ترخيصه مش حر بيتساب.
+      # لو Commons وقع، البناء بيكمّل والأذان بصوت الإشعارات العادي.
+      - name: Fetch freely licensed adhan voices
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 tool/fetch_sounds.py
+
       - name: Version
         id: v
         run: |

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/native.dart';
 import '../l10n/strings.dart';
+import 'adhan_voice.dart';
 import 'cities.dart';
 import 'prayer_times.dart';
 
@@ -19,6 +20,15 @@ class PrayerSettings extends ChangeNotifier {
   bool get hanafiAsr => prefs.getBool('pr_hanafi') ?? false;
   bool get adhanAlerts => prefs.getBool('pr_alerts') ?? false;
   bool get pinnedBar => prefs.getBool('pr_pinned') ?? false;
+
+  /// صوت الأذان: مفتاح من [adhanVoices] أو [systemAdhanVoice]. لو الصوت المحفوظ مش
+  /// موجود في النسخة دي (اتشال أو البناء ماقدرش ينزّله) بنرجع لأول صوت متاح.
+  String get adhanVoice {
+    final saved = prefs.getString('pr_voice');
+    if (saved == systemAdhanVoice) return saved!;
+    if (saved != null && adhanVoiceByKey(saved) != null) return saved;
+    return adhanVoices.isEmpty ? systemAdhanVoice : adhanVoices.first.key;
+  }
 
   /// تذكير أذكار الصباح (بعد الفجر بنص ساعة) والمساء (بعد العصر بربع ساعة).
   /// معمولين في نفس منبّه المواقيت بـ Kotlin عشان يشتغلوا والتطبيق مقفول.
@@ -68,6 +78,11 @@ class PrayerSettings extends ChangeNotifier {
     await _changed();
   }
 
+  Future<void> setAdhanVoice(String key) async {
+    await prefs.setString('pr_voice', key);
+    await _changed();
+  }
+
   Future<void> setPinnedBar(bool v) async {
     await prefs.setBool('pr_pinned', v);
     await _changed();
@@ -99,8 +114,11 @@ class PrayerSettings extends ChangeNotifier {
       names: {for (final p in Prayer.values) p.name: S.t('p_${p.name}')},
       place: placeName,
       alerts: adhanAlerts,
+      voice: adhanVoiceByKey(adhanVoice)?.raw ?? systemAdhanVoice,
       pinned: pinnedBar,
       alertTitle: S.t('adhan_title'),
+      stopLabel: S.t('adhan_stop'),
+      voiceChannelName: S.t('adhan_voice'),
       adhkarMorning: adhkarMorning,
       adhkarEvening: adhkarEvening,
       adhkarTitles: {'morning': S.t('adhkar_remind_morning'), 'evening': S.t('adhkar_remind_evening')},

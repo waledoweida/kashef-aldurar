@@ -6,6 +6,7 @@ import '../app_scope.dart';
 import '../l10n/strings.dart';
 import '../services/analytics.dart';
 import '../theme.dart';
+import 'adhan_voice_screen.dart';
 import 'cities.dart';
 import 'location.dart';
 import 'prayer_settings.dart';
@@ -97,7 +98,9 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.place_rounded, color: AppColors.goldLight, size: 18),
                   const SizedBox(width: 4),
-                  Flexible(child: Text(s.placeName, style: const TextStyle(color: Colors.white70), overflow: TextOverflow.ellipsis)),
+                  Flexible(
+                      child: Text(s.placeName,
+                          style: const TextStyle(color: Colors.white70), overflow: TextOverflow.ellipsis)),
                 ]),
                 const SizedBox(height: 10),
                 Text('${S.t('next_prayer')}: ${S.t('p_${next.prayer.name}')}',
@@ -105,7 +108,11 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 const SizedBox(height: 6),
                 Text(formatCountdown(next.time.difference(now)),
                     key: const ValueKey('countdown'),
-                    style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: [FontFeature.tabularFigures()])),
               ]),
             ),
             const SizedBox(height: 12),
@@ -119,7 +126,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
                     ),
                     title: Text(S.t('p_${p.name}'),
                         style: TextStyle(fontWeight: p == next.prayer ? FontWeight.w800 : FontWeight.w500)),
-                    trailing: Text(formatTime(today[p]), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    trailing:
+                        Text(formatTime(today[p]), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
               ]),
             ),
@@ -129,7 +137,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 child: FilledButton.icon(
                   onPressed: _locating ? null : () => _locate(s),
                   icon: _locating
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? const SizedBox(
+                          width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.my_location_rounded),
                   label: Text(S.t('loc_detect')),
                 ),
@@ -155,6 +164,16 @@ class _PrayerScreenState extends State<PrayerScreen> {
                     Analytics.action('prayer', v ? 'alerts_on' : 'alerts_off');
                   },
                 ),
+                ListTile(
+                  key: const ValueKey('adhan_voice_tile'),
+                  title: Text(S.t('adhan_voice')),
+                  subtitle: Text(adhanVoiceTitle(s.adhanVoice)),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () {
+                    Analytics.action('prayer', 'voice_open');
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdhanVoiceScreen()));
+                  },
+                ),
                 SwitchListTile(
                   title: Text(S.t('pinned_bar')),
                   subtitle: Text(S.t('pinned_bar_sub')),
@@ -176,7 +195,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         for (final m in calcMethods)
                           ListTile(
                             title: Text(S.t(m.nameKey)),
-                            trailing: m.id == s.methodId ? const Icon(Icons.check_rounded, color: AppColors.gold) : null,
+                            trailing:
+                                m.id == s.methodId ? const Icon(Icons.check_rounded, color: AppColors.gold) : null,
                             onTap: () => Navigator.pop(ctx, m.id),
                           ),
                       ]),

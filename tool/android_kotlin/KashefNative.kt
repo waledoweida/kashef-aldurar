@@ -4,11 +4,15 @@ import android.Manifest
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.location.Geocoder
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -33,6 +37,11 @@ object KashefNative {
     const val CH_GENERAL = "kashef_general"
     const val CH_ADHAN = "kashef_adhan"
     const val CH_PINNED = "kashef_pinned"
+    const val KEY_VOICE = "pr_voice"
+    const val KEY_STOP_LABEL = "pr_stop_label"
+    const val KEY_VOICE_CHANNEL = "pr_voice_channel"
+    const val ACTION_STOP_ADHAN = "com.kashefaldurar.kashef_aldurar.STOP_ADHAN"
+    private var previewPlayer: MediaPlayer? = null
 
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -62,6 +71,9 @@ object KashefNative {
                             .putString(PrayerAlarms.KEY_NAMES, names.toString())
                             .putString(PrayerAlarms.KEY_PLACE, call.argument<String>("place") ?: "")
                             .putString(PrayerAlarms.KEY_TITLE, call.argument<String>("alertTitle") ?: "")
+                            .putString(KEY_VOICE, call.argument<String>("voice") ?: "system")
+                            .putString(KEY_STOP_LABEL, call.argument<String>("stopLabel") ?: "")
+                            .putString(KEY_VOICE_CHANNEL, call.argument<String>("voiceChannelName") ?: "")
                             .putBoolean(PrayerAlarms.KEY_ALERTS, alerts)
                             .putBoolean(PrayerAlarms.KEY_PINNED, pinned)
                             .putBoolean(PrayerAlarms.KEY_ADHKAR_M, adhkarM)
@@ -96,6 +108,13 @@ object KashefNative {
                         activity.startActivity(Intent.createChooser(send, null))
                         result.success(true)
                     }
+                    "previewAdhan" -> {
+                        result.success(preview(ctx, call.argument<String>("raw") ?: ""))
+                    }
+                    "stopAdhanPreview" -> {
+                        stopPreview()
+                        result.success(true)
+                    }
                     "vibrate" -> {
                         vibrate(ctx, (call.argument<Number>("ms") ?: 30).toLong())
                         result.success(true)
@@ -125,6 +144,92 @@ object KashefNative {
         nm.createNotificationChannel(NotificationChannel(CH_ADHAN, if (ar) "الأذان" else "Adhan", NotificationManager.IMPORTANCE_HIGH))
         // الإشعار الثابت بأهمية قليلة عشان مايعملش صوت كل ما يتحدّث
         nm.createNotificationChannel(NotificationChannel(CH_PINNED, if (ar) "مواقيت الصلاة الثابتة" else "Prayer bar", NotificationManager.IMPORTANCE_LOW))
+    }
+
+    /** رقم المورد في res/raw، أو 0 لو الصوت مش في النسخة دي (البناء ماقدرش ينزّله) */
+    fun rawId(c: Context, raw: String): Int =
+        if (raw.matches(Regex("adhan_[a-z0-9_]+"))) c.resources.getIdentifier(raw, "raw", c.packageName) else 0
+
+    /**
+     * قناة الإشعارات بتاعة صوت الأذان المختار. أندرويد بيثبّت صوت القناة أول ما تتعمل ومابيسمحش
+     * بتغييره بعد كده، فكل صوت ليه قناة لوحده (نفس طريقة «أذكاري»). لو الصوت مش موجود: القناة العادية.
+     */
+    fun adhanChannel(c: Context): String {
+        val p = prefs(c)
+        val raw = p.getString(KEY_VOICE, "system") ?: "system"
+        val id = rawId(c, raw)
+        if (id == 0) return CH_ADHAN
+        val channel = "kashef_${raw}_v1"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = c.getSystemService(NotificationManager::class.java) ?: return CH_ADHAN
+            if (nm.getNotificationChannel(channel) == null) {
+                val label = p.getString(KEY_VOICE_CHANNEL, "") ?: ""
+                val ch = NotificationChannel(channel, if (label.isEmpty()) "Adhan" else label, NotificationManager.IMPORTANCE_HIGH)
+                // صوت إشعار مش منبّه: بيحترم الصامت، فمايرنّش في المسجد ولا في اجتماع
+                ch.setSound(Uri.parse("android.resource://${c.packageName}/$id"),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build())
+                nm.createNotificationChannel(ch)
+            }
+        }
+        return channel
+    }
+
+    /** إشعار الأذان بالصوت المختار، ومعاه زرار «إيقاف الأذان» (إلغاء الإشعار بيوقّف صوته) */
+    fun showAdhan(c: Context, id: Int, title: String, body: String) {
+        val p = prefs(c)
+        val channel = adhanChannel(c)
+        val stop = PendingIntent.getBroadcast(c, 2, Intent(c, PrayerReceiver::class.java).setAction(ACTION_STOP_ADHAN),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val b = NotificationCompat.Builder(c, channel)
+            .setSmallIcon(R.drawable.ic_stat_kashef)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(PrayerAlarms.openApp(c))
+            .setAutoCancel(true)
+        if (channel != CH_ADHAN) {
+            val label = p.getString(KEY_STOP_LABEL, "") ?: ""
+            b.addAction(0, if (label.isEmpty()) "Stop" else label, stop)
+            // قبل أندرويد 8 الصوت بيتحدد على الإشعار نفسه مش القناة
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                b.setSound(Uri.parse("android.resource://${c.packageName}/${rawId(c, p.getString(KEY_VOICE, "") ?: "")}"))
+            }
+        }
+        try {
+            NotificationManagerCompat.from(c).notify(id, b.build())
+        } catch (_: SecurityException) {
+            // المستخدم رافض الإشعارات
+        }
+    }
+
+    private fun preview(c: Context, raw: String): Int? {
+        stopPreview()
+        val id = rawId(c, raw)
+        if (id == 0) return null
+        val mp = MediaPlayer.create(c, id, AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build(), 0) ?: return null
+        previewPlayer = mp
+        mp.setOnCompletionListener { stopPreview() }
+        mp.start()
+        return mp.duration
+    }
+
+    private fun stopPreview() {
+        previewPlayer?.let {
+            try {
+                it.stop()
+            } catch (_: IllegalStateException) {
+            }
+            it.release()
+        }
+        previewPlayer = null
     }
 
     private fun askNotificationPermission(a: Activity) {
