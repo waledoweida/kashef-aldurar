@@ -24,6 +24,9 @@ class KashefNative {
     required bool alerts,
     required bool pinned,
     required String alertTitle,
+    bool adhkarMorning = false,
+    bool adhkarEvening = false,
+    Map<String, String> adhkarTitles = const {},
   }) =>
       _call('setPrayerData', {
         'days': days,
@@ -32,6 +35,9 @@ class KashefNative {
         'alerts': alerts,
         'pinned': pinned,
         'alertTitle': alertTitle,
+        'adhkarMorning': adhkarMorning,
+        'adhkarEvening': adhkarEvening,
+        'adhkarTitles': adhkarTitles,
       });
 
   /// إجمالي السبحة للويدجت (بيتعرض حتى والتطبيق مقفول)
@@ -41,6 +47,10 @@ class KashefNative {
   /// إشعار فوري (رسالة FCM وصلت والتطبيق مفتوح: Firebase مابيعرضهاش لوحده في الحالة دي)
   static Future<void> showNotification(String title, String body) =>
       _call('showNotification', {'title': title, 'body': body});
+
+  /// مشاركة نص (مش صورة: رسم صورة من الشاشة ممنوع في المشروع). بترجع false لو المشاركة مش متاحة.
+  static Future<bool> shareText(String text, {String? subject}) async =>
+      await _call<bool>('shareText', {'text': text, 'subject': subject}) ?? false;
 
   static Future<void> vibrate(int ms) => _call('vibrate', {'ms': ms});
 

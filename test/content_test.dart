@@ -1,0 +1,119 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kashef_aldurar/content/content.dart';
+import 'package:kashef_aldurar/content/content_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// نصوص تجربة بس، مش نصوص شرعية: المحتوى الحقيقي بيتنقل من مصدره بـ tool/gen_content.py
+const sampleBook = '''
+{"source": "مصدر تجربة", "sections": [
+ {"id": "1", "title": "الباب الأول", "items": [
+   {"id": "1.1", "title": "عنوان", "text": "نَصٌّ أَوَّلُ لِلتَّجْرِبَةِ", "count": 3, "source": "مرجع ١"},
+   {"text": "نص تاني"}
+ ]},
+ {"title": "الباب التاني", "items": [{"text": "إِجابة مُختلفة", "count": 0}]}
+]}''';
+
+const sampleAdhkar = '{"source": "س", "morning": [{"id": 1, "text": "أ", "count": 3}], "evening": []}';
+
+void main() {
+  group('قراءة الملفات', () {
+    test('كتاب أبواب', () {
+      final b = ContentRepo.parse('hisn', sampleBook);
+      expect(b.source, 'مصدر تجربة');
+      expect(b.sections.length, 2);
+      expect(b.sections[0].items[0].count, 3);
+      expect(b.sections[0].items[1].id, '1.2', reason: 'الرقم بيتعمل لوحده لو مش موجود');
+      expect(b.sections[1].id, '2');
+      expect(b.sections[1].items[0].count, 1, reason: 'تكرار صفر أو سالب = مرة واحدة');
+      expect(b.isEmpty, isFalse);
+      expect(b.item('1.1')?.title, 'عنوان');
+    });
+
+    test('ملف الأذكار: كل وقت كتاب لوحده', () {
+      final m = ContentRepo.parse('morning', sampleAdhkar);
+      final e = ContentRepo.parse('evening', sampleAdhkar);
+      expect(m.allItems.single.id, '1');
+      expect(m.allItems.single.count, 3);
+      expect(e.isEmpty, isTrue);
+    });
+
+    test('الملفات الفاضية بتتقري من غير أخطاء', () {
+      expect(ContentRepo.parse('nawawi', '{"source": "", "sections": []}').isEmpty, isTrue);
+      expect(ContentRepo.parse('morning', '{"source": "", "morning": [], "evening": []}').isEmpty, isTrue);
+    });
+
+    test('النسخ والمشاركة فيهم المصدر', () {
+      final i = ContentRepo.parse('hisn', sampleBook).item('1.1')!;
+      expect(i.shareText, 'عنوان\nنَصٌّ أَوَّلُ لِلتَّجْرِبَةِ\n(مرجع ١)');
+    });
+  });
+
+  group('البحث من غير تشكيل', () {
+    test('شيل التشكيل وتوحيد الحروف', () {
+      expect(normalizeArabic('نَصٌّ أَوَّلُ'), 'نص اول');
+      expect(normalizeArabic('إِجابة مُختلفة'), 'اجابه مختلفه');
+      expect(normalizeArabic('علـــى'), 'علي');
+    });
+
+    test('بيلاقي بالكلمة من غير تشكيل، وفي عناوين الأبواب', () {
+      final b = ContentRepo.parse('hisn', sampleBook);
+      expect(searchBook(b, 'للتجربه').map((h) => h.item.id), ['1.1']);
+      expect(searchBook(b, 'أجابة').map((h) => h.item.id), ['2.1']);
+      expect(searchBook(b, 'الباب الأول').length, 2);
+      expect(searchBook(b, '  '), isEmpty);
+      expect(searchBook(b, 'مش موجود'), isEmpty);
+    });
+  });
+
+  group('المفضّلة والتقدّم', () {
+    late SharedPreferences prefs;
+    late DateTime now;
+    late ContentStore store;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      now = DateTime(2026, 12, 11, 8);
+      store = ContentStore(prefs, now: () => now);
+    });
+
+    test('المفضّلة لكل كتاب لوحده', () async {
+      await store.toggleFavorite('hisn', '1.1');
+      expect(store.isFavorite('hisn', '1.1'), isTrue);
+      expect(store.isFavorite('nawawi', '1.1'), isFalse);
+      await store.toggleFavorite('hisn', '1.1');
+      expect(store.favorites('hisn'), isEmpty);
+    });
+
+    test('العدّاد بيوقف عند الهدف وبيقول إمتى خلص', () async {
+      expect(await store.tap('morning', '1', 3), isFalse);
+      expect(await store.tap('morning', '1', 3), isFalse);
+      expect(await store.tap('morning', '1', 3), isTrue);
+      expect(await store.tap('morning', '1', 3), isFalse);
+      expect(store.done('morning', '1'), 3);
+      expect(store.done('evening', '1'), 0);
+    });
+
+    test('التقدّم بيتصفّر تاني يوم، واليوم القديم بيتمسح', () async {
+      await store.tap('morning', '1', 3);
+      now = DateTime(2026, 12, 12, 7);
+      expect(store.done('morning', '1'), 0);
+      await store.tap('morning', '2', 1);
+      expect(prefs.getKeys().where((k) => k.startsWith('progress_morning_')).length, 1);
+    });
+
+    test('ابدأ من الأول', () async {
+      await store.tap('morning', '1', 3);
+      await store.resetToday('morning');
+      expect(store.done('morning', '1'), 0);
+    });
+
+    test('الحفظ والأبواب اللي خلصت', () async {
+      await store.setMarked('nawawi', 'memorized', '3', true);
+      await store.setMarked('nawawi', 'memorized', '3', true);
+      expect(store.marked('nawawi', 'memorized'), {'3'});
+      await store.setMarked('nawawi', 'memorized', '3', false);
+      expect(store.isMarked('nawawi', 'memorized', '3'), isFalse);
+    });
+  });
+}

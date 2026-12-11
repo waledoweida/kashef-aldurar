@@ -19,6 +19,12 @@ class S {
     return '$n ${t(plural ? 'quran_ayah_few' : 'quran_ayah_one')}';
   }
 
+  /// «3 عناصر» و«20 عنصر» بنفس قاعدة الآيات
+  static String itemCount(int n) {
+    final plural = isAr ? (n >= 3 && n <= 10) : n != 1;
+    return '$n ${t(plural ? 'content_item_few' : 'content_item_one')}';
+  }
+
   static const Map<String, Map<String, String>> all = {
     'app_name': {'ar': 'كاشف الدرر', 'en': 'Kashef Al-Durar'},
     'home_header': {'ar': 'المحتوى الديني', 'en': 'Religious Content'},
@@ -214,6 +220,45 @@ class S {
       'ar': 'التلاوات: EveryAyah.com — فهرس السور: Tanzil.net',
       'en': 'Recitations: EveryAyah.com — Surah index: Tanzil.net'
     },
+
+    // المحتوى الشرعي (الأذكار وحصن المسلم والأربعين والفضائل والدين الإسلامي)
+    'content_preparing': {
+      'ar': 'المحتوى ده بيتنقل دلوقتي من مصدر موثّق',
+      'en': 'This content is being copied from a verified source'
+    },
+    'content_preparing_sub': {
+      'ar': 'بننقل كل نص بالحرف والتشكيل ومعاه مصدره، وهيوصلك في تحديث قريب إن شاء الله',
+      'en': 'Every text is copied letter by letter with its source. It will arrive in an update soon'
+    },
+    'content_left': {'ar': 'الباقي', 'en': 'Remaining'},
+    'content_done': {'ar': 'اتقرا', 'en': 'Read'},
+    'content_mark_read': {'ar': 'قريته', 'en': 'Mark as read'},
+    'content_all_done': {'ar': 'خلصت كل الأذكار، تقبّل الله', 'en': 'All done. May Allah accept'},
+    'content_reset': {'ar': 'ابدأ من الأول', 'en': 'Start over'},
+    'content_favorite': {'ar': 'المفضّلة', 'en': 'Favorite'},
+    'content_favorites': {'ar': 'المفضّلة', 'en': 'Favorites'},
+    'content_no_favorites': {
+      'ar': 'لسه مافيش حاجة في المفضّلة. اضغط النجمة جنب أي نص عشان يتحفظ هنا',
+      'en': 'Nothing here yet. Tap the star next to any text to save it here'
+    },
+    'content_copy': {'ar': 'نسخ', 'en': 'Copy'},
+    'content_copied': {'ar': 'اتنسخ النص ومعاه مصدره', 'en': 'Copied with its source'},
+    'content_share': {'ar': 'مشاركة', 'en': 'Share'},
+    'content_search': {'ar': 'دوّر من غير تشكيل…', 'en': 'Search…'},
+    'content_no_results': {'ar': 'مالقيناش حاجة بالكلمة دي', 'en': 'No results for that word'},
+    'content_source': {'ar': 'المصدر:', 'en': 'Source:'},
+    'content_memorized': {'ar': 'اتحفظ', 'en': 'Memorized'},
+    'content_section_done': {'ar': 'خلصت الباب', 'en': 'I finished this lesson'},
+    'content_section_finished': {'ar': 'الباب ده خلص', 'en': 'Lesson finished'},
+    'adhkar_remind': {'ar': 'تذكير يومي', 'en': 'Daily reminder'},
+    'adhkar_remind_morning': {'ar': 'وقت أذكار الصباح', 'en': 'Time for the morning adhkar'},
+    'adhkar_remind_evening': {'ar': 'وقت أذكار المساء', 'en': 'Time for the evening adhkar'},
+    'adhkar_remind_on': {'ar': 'هفكّرك كل يوم', 'en': 'You will be reminded daily'},
+    'adhkar_remind_off': {'ar': 'التذكير اتقفل', 'en': 'Reminder turned off'},
+    'adhkar_remind_morning_sub': {'ar': 'بعد الفجر بنص ساعة', 'en': '30 minutes after Fajr'},
+    'adhkar_remind_evening_sub': {'ar': 'بعد العصر بربع ساعة', 'en': '15 minutes after Asr'},
+    'content_item_one': {'ar': 'عنصر', 'en': 'item'},
+    'content_item_few': {'ar': 'عناصر', 'en': 'items'},
 
     // الإعدادات
     'theme': {'ar': 'الشكل', 'en': 'Appearance'},

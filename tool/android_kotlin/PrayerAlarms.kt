@@ -31,9 +31,18 @@ object PrayerAlarms {
     const val KEY_TITLE = "pr_title"
     const val KEY_ALERTS = "pr_alerts"
     const val KEY_PINNED = "pr_pinned"
+    const val KEY_ADHKAR_M = "adhkar_m"
+    const val KEY_ADHKAR_E = "adhkar_e"
+    const val KEY_ADHKAR_TITLES = "adhkar_titles"
     const val ACTION_FIRE = "com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"
     private const val PINNED_ID = 7070
     private const val ADHAN_ID = 7071
+    private const val ADHKAR_M_ID = 7072
+    private const val ADHKAR_E_ID = 7073
+
+    // تذكير الأذكار: الصباح بعد الفجر بنص ساعة، والمساء بعد العصر بربع ساعة
+    private const val MORNING_AFTER_FAJR = 30 * 60_000L
+    private const val EVENING_AFTER_ASR = 15 * 60_000L
     private val MAIN = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     class Next(val key: String, val at: Long)
@@ -49,6 +58,26 @@ object PrayerAlarms {
         }
         return null
     }
+
+    /** أقرب تذكير أذكار مفعّل بعد [after] (null لو الاتنين مقفولين) */
+    fun nextAdhkar(c: Context, after: Long = System.currentTimeMillis()): Next? {
+        val p = KashefNative.prefs(c)
+        val m = p.getBoolean(KEY_ADHKAR_M, false)
+        val e = p.getBoolean(KEY_ADHKAR_E, false)
+        if (!m && !e) return null
+        val days = try { JSONArray(p.getString(KEY_DAYS, "[]")) } catch (_: Exception) { JSONArray() }
+        for (i in 0 until days.length()) {
+            val d = days.getJSONObject(i)
+            val list = mutableListOf<Next>()
+            if (m && d.optLong("fajr", 0) > 0) list.add(Next("morning", d.getLong("fajr") + MORNING_AFTER_FAJR))
+            if (e && d.optLong("asr", 0) > 0) list.add(Next("evening", d.getLong("asr") + EVENING_AFTER_ASR))
+            for (n in list.sortedBy { it.at }) if (n.at > after) return n
+        }
+        return null
+    }
+
+    private fun adhkarTitle(c: Context, kind: String): String =
+        try { JSONObject(KashefNative.prefs(c).getString(KEY_ADHKAR_TITLES, "{}")!!).optString(kind, "") } catch (_: Exception) { "" }
 
     fun name(c: Context, key: String): String =
         try { JSONObject(KashefNative.prefs(c).getString(KEY_NAMES, "{}")!!).optString(key, key) } catch (_: Exception) { key }
@@ -68,12 +97,14 @@ object PrayerAlarms {
         val n = next(c)
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.cancel(firePending(c))
-        val needAlarm = (p.getBoolean(KEY_ALERTS, false) || p.getBoolean(KEY_PINNED, false)) && n != null
-        if (needAlarm && n != null) {
+        val prayerAt = if ((p.getBoolean(KEY_ALERTS, false) || p.getBoolean(KEY_PINNED, false)) && n != null) n.at else null
+        // منبّه واحد برضه: لأقرب حاجة فيهم (صلاة أو تذكير أذكار)
+        val at = listOfNotNull(prayerAt, nextAdhkar(c)?.at).minOrNull()
+        if (at != null) {
             // من أندرويد 12 المنبّه الدقيق محتاج إذن؛ لو مش موجود بنستخدم العادي (ممكن يتأخر دقيقة أو اتنين)
             val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at, firePending(c))
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at, firePending(c))
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, firePending(c))
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, firePending(c))
         }
         updatePinned(c, n)
         PrayerWidgetProvider.updateAll(c)
@@ -112,6 +143,11 @@ object PrayerAlarms {
         if (p.getBoolean(KEY_ALERTS, false) && due != null && due.at <= System.currentTimeMillis() + 60_000) {
             val title = "${p.getString(KEY_TITLE, "")} ${name(c, due.key)}".trim()
             KashefNative.show(c, KashefNative.CH_ADHAN, ADHAN_ID, title, p.getString(KEY_PLACE, "") ?: "")
+        }
+        val adhkar = nextAdhkar(c, System.currentTimeMillis() - 120_000)
+        if (adhkar != null && adhkar.at <= System.currentTimeMillis() + 60_000) {
+            val id = if (adhkar.key == "morning") ADHKAR_M_ID else ADHKAR_E_ID
+            KashefNative.show(c, KashefNative.CH_GENERAL, id, adhkarTitle(c, adhkar.key), "")
         }
         refresh(c)
     }

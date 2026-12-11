@@ -42,3 +42,8 @@ flutter:
   # بيانات صغيرة جوه التطبيق (فهرس السور…). الملفات الكبيرة من GitHub Pages مش من هنا.
   assets:
     - assets/data/surahs.json
+    - assets/data/adhkar.json
+    - assets/data/hisn.json
+    - assets/data/nawawi.json
+    - assets/data/fadail.json
+    - assets/data/islam.json

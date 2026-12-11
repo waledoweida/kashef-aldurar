@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../calculator/calculator_screen.dart';
+import '../content/adhkar_screen.dart';
+import '../content/book_screen.dart';
 import '../features.dart';
 import '../l10n/strings.dart';
 import '../prayer/prayer_screen.dart';
@@ -18,6 +20,8 @@ Widget screenFor(Feature f, AppState state) => switch (f.id) {
       'tasbeeh' => const TasbeehScreen(),
       'radio' => const RadioScreen(),
       'calculator' => const CalculatorScreen(),
+      'morning' || 'evening' => AdhkarScreen(kind: f.id),
+      'hisn' || 'nawawi' || 'fadail' || 'islam' => BookScreen(bookId: f.id),
       _ => ComingSoonScreen(feature: f),
     };
 
