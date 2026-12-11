@@ -1,6 +1,7 @@
 package com.kashefaldurar.kashef_aldurar
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,6 +17,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
@@ -95,6 +97,28 @@ object KashefNative {
                         }
                         activity.startActivity(Intent.createChooser(send, null))
                         result.success(true)
+                    }
+                    "openFile" -> {
+                        // كتاب محمّل في فولدر التطبيق: بنفتحه في تطبيق الـ PDF اللي على الموبايل
+                        val path = call.argument<String>("path") ?: ""
+                        val mime = call.argument<String>("mime") ?: "application/pdf"
+                        val file = java.io.File(path)
+                        val filesRoot = java.io.File(ctx.applicationInfo.dataDir).canonicalPath
+                        if (!file.exists() || !file.canonicalPath.startsWith(filesRoot)) {
+                            result.success(false)
+                        } else {
+                            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+                            val view = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, mime)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            try {
+                                activity.startActivity(view)
+                                result.success(true)
+                            } catch (e: ActivityNotFoundException) {
+                                result.success(false)
+                            }
+                        }
                     }
                     "vibrate" -> {
                         vibrate(ctx, (call.argument<Number>("ms") ?: 30).toLong())

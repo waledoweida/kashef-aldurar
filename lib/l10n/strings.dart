@@ -343,6 +343,28 @@ class S {
     'content_item_one': {'ar': 'عنصر', 'en': 'item'},
     'content_item_few': {'ar': 'عناصر', 'en': 'items'},
 
+    // المكتبة
+    'lib_empty': {'ar': 'المكتبة بتتجهّز', 'en': 'The library is being prepared'},
+    'lib_empty_sub': {
+      'ar': 'الكتب هتظهر هنا أول ما تتضاف، من غير ما تحتاج تحدّث التطبيق',
+      'en': 'Books will appear here as soon as they are added, with no app update needed'
+    },
+    'lib_all': {'ar': 'الكل', 'en': 'All'},
+    'lib_download': {'ar': 'تحميل', 'en': 'Download'},
+    'lib_open': {'ar': 'اقرا', 'en': 'Read'},
+    'lib_delete': {'ar': 'امسح من الموبايل', 'en': 'Remove from phone'},
+    'lib_deleted': {'ar': 'الكتاب اتمسح من الموبايل', 'en': 'Book removed from your phone'},
+    'lib_read': {'ar': 'قريته', 'en': 'Read'},
+    'lib_text': {'ar': 'نص', 'en': 'Text'},
+    'lib_offline': {'ar': 'مفيش نت، جرّب تاني لما تتصل', 'en': 'No connection. Try again when you\'re online'},
+    'lib_failed': {'ar': 'التحميل ماكملش، جرّب تاني', 'en': 'The download didn\'t finish. Try again'},
+    'lib_no_pdf_app': {
+      'ar': 'مفيش تطبيق يفتح ملفات PDF على الموبايل. نزّل قارئ PDF وجرّب تاني',
+      'en': 'No app on this phone opens PDF files. Install a PDF reader and try again'
+    },
+    'lib_smaller': {'ar': 'صغّر الخط', 'en': 'Smaller text'},
+    'lib_bigger': {'ar': 'كبّر الخط', 'en': 'Larger text'},
+
     // الإعدادات
     'theme': {'ar': 'الشكل', 'en': 'Appearance'},
     'theme_system': {'ar': 'زي الموبايل', 'en': 'Follow system'},

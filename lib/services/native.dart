@@ -52,6 +52,10 @@ class KashefNative {
   static Future<bool> shareText(String text, {String? subject}) async =>
       await _call<bool>('shareText', {'text': text, 'subject': subject}) ?? false;
 
+  /// يفتح ملف محمّل (كتاب PDF) في التطبيق المناسب على الموبايل. false لو مفيش تطبيق يفتحه.
+  static Future<bool> openFile(String path, {String mime = 'application/pdf'}) async =>
+      await _call<bool>('openFile', {'path': path, 'mime': mime}) ?? false;
+
   static Future<void> vibrate(int ms) => _call('vibrate', {'ms': ms});
 
   /// اسم المكان من خدمة العناوين في الموبايل (من غير أي خدمة خارجية)
