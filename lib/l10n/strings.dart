@@ -13,6 +13,12 @@ class S {
     return entry[lang] ?? entry['ar'] ?? key;
   }
 
+  /// «7 آيات» و«286 آية» و«1 ayah» و«7 ayahs»: العدد من 3 لـ 10 بياخد الجمع في العربي
+  static String ayahCount(int n) {
+    final plural = isAr ? (n >= 3 && n <= 10) : n != 1;
+    return '$n ${t(plural ? 'quran_ayah_few' : 'quran_ayah_one')}';
+  }
+
   static const Map<String, Map<String, String>> all = {
     'app_name': {'ar': 'كاشف الدرر', 'en': 'Kashef Al-Durar'},
     'home_header': {'ar': 'المحتوى الديني', 'en': 'Religious Content'},
@@ -119,6 +125,54 @@ class S {
     'loc_gps_off': {'ar': 'شغّل الـ GPS في الموبايل وجرّب تاني، أو اختار مدينتك', 'en': 'Turn on GPS and try again, or pick your city'},
     'loc_denied': {'ar': 'إذن المكان مقفول. اختار مدينتك من القائمة', 'en': 'Location permission is off. Pick your city from the list'},
     'loc_failed': {'ar': 'معرفناش نحدد مكانك، اختار مدينتك من القائمة', 'en': 'Could not find your location — pick your city'},
+
+    // القرآن الكريم (صوت)
+    'quran_reciter': {'ar': 'القارئ', 'en': 'Reciter'},
+    'quran_pick_reciter': {'ar': 'اختار القارئ', 'en': 'Choose a reciter'},
+    'quran_ayah': {'ar': 'الآية', 'en': 'Ayah'},
+    'quran_ayah_one': {'ar': 'آية', 'en': 'ayah'},
+    'quran_ayah_few': {'ar': 'آيات', 'en': 'ayahs'},
+    'quran_bismillah': {'ar': 'البسملة', 'en': 'Basmala'},
+    'quran_meccan': {'ar': 'مكية', 'en': 'Meccan'},
+    'quran_medinan': {'ar': 'مدنية', 'en': 'Medinan'},
+    'quran_download': {'ar': 'حمّل السورة عشان تسمعها من غير نت', 'en': 'Download the surah to listen offline'},
+    'quran_downloaded': {'ar': 'متحمّلة على الموبايل', 'en': 'Saved on your phone'},
+    'quran_cancel_download': {'ar': 'إلغاء التحميل', 'en': 'Cancel download'},
+    'quran_downloads': {'ar': 'التحميلات', 'en': 'Downloads'},
+    'quran_downloads_empty': {
+      'ar': 'لسه ماحمّلتش أي سورة. اضغط على زرار التحميل جنب السورة عشان تسمعها من غير نت.',
+      'en': 'Nothing downloaded yet. Tap the download button next to a surah to listen offline.'
+    },
+    'quran_used_space': {'ar': 'المساحة المستخدمة', 'en': 'Storage used'},
+    'quran_surahs_saved': {'ar': 'سورة متحمّلة', 'en': 'surahs saved'},
+    'quran_delete': {'ar': 'امسح', 'en': 'Delete'},
+    'quran_delete_reciter': {'ar': 'امسح كل تلاوات القارئ ده', 'en': 'Delete everything for this reciter'},
+    'quran_delete_confirm': {'ar': 'متأكد إنك عايز تمسح؟ هتحتاج نت عشان تحمّل تاني.', 'en': 'Delete? You will need internet to download again.'},
+    'cancel': {'ar': 'لأ', 'en': 'Cancel'},
+    'quran_resume': {'ar': 'كمّل من آخر مكان', 'en': 'Continue where you left off'},
+    'quran_play': {'ar': 'تشغيل', 'en': 'Play'},
+    'quran_pause': {'ar': 'إيقاف مؤقت', 'en': 'Pause'},
+    'quran_next': {'ar': 'السورة الجاية', 'en': 'Next surah'},
+    'quran_prev': {'ar': 'السورة اللي قبلها', 'en': 'Previous surah'},
+    'quran_repeat': {'ar': 'تكرار السورة', 'en': 'Repeat surah'},
+    'quran_close': {'ar': 'قفل المشغّل', 'en': 'Close player'},
+    'quran_sleep': {'ar': 'مؤقّت النوم', 'en': 'Sleep timer'},
+    'quran_sleep_off': {'ar': 'من غير مؤقّت', 'en': 'Off'},
+    'quran_minutes': {'ar': 'دقيقة', 'en': 'min'},
+    'quran_sleep_left': {'ar': 'هيقف بعد', 'en': 'Stops in'},
+    'quran_play_failed': {
+      'ar': 'معرفناش نشغّل التلاوة. من غير نت بتشتغل السور المحمّلة بس.',
+      'en': 'Could not play the recitation. Offline, only downloaded surahs play.'
+    },
+    'quran_download_offline': {
+      'ar': 'التحميل وقف عشان مفيش نت. اللي اتحمّل محفوظ، وصّل النت وكمّل.',
+      'en': 'The download stopped because there is no internet. What finished is saved — reconnect to continue.'
+    },
+    'audio_unavailable': {'ar': 'الصوت مش متاح على الجهاز ده دلوقتي', 'en': 'Audio is not available on this device right now'},
+    'quran_sources': {
+      'ar': 'التلاوات: EveryAyah.com — فهرس السور: Tanzil.net',
+      'en': 'Recitations: EveryAyah.com — Surah index: Tanzil.net'
+    },
 
     // الإعدادات
     'theme': {'ar': 'الشكل', 'en': 'Appearance'},

@@ -15,7 +15,7 @@
 | إذاعة القرآن الكريم | ✅ خلصت | `lib/radio/`, `lib/services/audio.dart` |
 | الإعدادات (اللغة، الشكل) | ✅ خلصت | `lib/screens/settings_screen.dart` |
 | لوحة التحكم | ✅ مكتوبة، مستنية Firebase | مستودع `waledoweida/waledoweida` ← `kashef-admin/` |
-| القرآن الكريم (صوت) | ⏳ المرحلة 1 | — |
+| القرآن الكريم (صوت) | ✅ خلصت (لسه ماتجربتش على موبايل حقيقي) | `lib/quran/`, `assets/data/surahs.json`, `tool/check_reciters.sh` |
 | أذكار الصباح والمساء | ⏳ المرحلة 1 | — |
 | حصن المسلم | ⏳ المرحلة 2 | — |
 | الأربعون النووية | ⏳ المرحلة 2 | — |
