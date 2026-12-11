@@ -9,6 +9,7 @@
 | `pages.json` | بداية كل صفحة من صفحات مصحف المدينة (604 صفحة) وبداية كل جزء (30 جزء)، بالسورة والآية | [Tanzil.net](https://tanzil.net) — `quran-data.xml` (CC-BY)، الجزء `<pages>` و`<juzs>`، متولّد بـ `tool/gen_pages.py` من `third_party/tanzil/quran-data.xml` (نفس الملف اللي في Athkari بالبايت) |
 | `../fonts/AmiriQuran-Regular.ttf` | خط المصحف | [Amiri Quran](https://github.com/aliftype/amiri) من Google Fonts، رخصة SIL OFL 1.1 (`assets/fonts/OFL.txt`). متنقول من نفس مستودع Athkari |
 | التلاوات (مش جوه التطبيق) | ملف mp3 لكل آية، 12 قارئ | [EveryAyah.com](https://everyayah.com) — `https://everyayah.com/data/<فولدر القارئ>/<SSSAAA>.mp3` |
+| أصوات الأذان (مش في المستودع) | 6 تسجيلات أذان في `res/raw/adhan_<key>.mp3`: الحرم المكي، المسجد النبوي، أذان هادئ، عاقب عزيز، أذان تقليدي، صباح فخري | [Wikimedia Commons](https://commons.wikimedia.org). `tool/fetch_sounds.py` بينزّلها وقت البناء في `build.yml`، وبيقبل بس الملكية العامة وCC0 وCC BY وCC BY-SA حسب الترخيص المكتوب في Commons وقتها. اسم الملف وصاحبه والترخيص بيظهروا في شاشة «صوت الأذان» (شرط النسبة). نفس القايمة اللي في تطبيق «أذكاري» |
 | `adhkar.json` | أذكار الصباح والمساء | **لسه فاضي.** مستني نسخة نصية (Word أو نص) من «حصن المسلم» لسعيد بن علي بن وهف القحطاني، من ناشر موثوق |
 | `hisn.json` | حصن المسلم | **لسه فاضي.** نفس المصدر اللي فوق. نسخة الـ PDF الرسمية (رئاسة الشؤون الدينية بالحرمين) نصها بيتلخبط وهو بيتنقل، فمش صالحة للنقل الحرفي |
 | `nawawi.json` | الأربعون النووية | **لسه فاضي.** مستني مصدر نصي (المقترح: sunnah.com/nawawi40) |

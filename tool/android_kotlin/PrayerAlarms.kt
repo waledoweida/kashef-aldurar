@@ -36,7 +36,7 @@ object PrayerAlarms {
     const val KEY_ADHKAR_TITLES = "adhkar_titles"
     const val ACTION_FIRE = "com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"
     private const val PINNED_ID = 7070
-    private const val ADHAN_ID = 7071
+    const val ADHAN_ID = 7071
     private const val ADHKAR_M_ID = 7072
     private const val ADHKAR_E_ID = 7073
 
@@ -142,7 +142,7 @@ object PrayerAlarms {
         val due = next(c, System.currentTimeMillis() - 120_000)
         if (p.getBoolean(KEY_ALERTS, false) && due != null && due.at <= System.currentTimeMillis() + 60_000) {
             val title = "${p.getString(KEY_TITLE, "")} ${name(c, due.key)}".trim()
-            KashefNative.show(c, KashefNative.CH_ADHAN, ADHAN_ID, title, p.getString(KEY_PLACE, "") ?: "")
+            KashefNative.showAdhan(c, ADHAN_ID, title, p.getString(KEY_PLACE, "") ?: "")
         }
         val adhkar = nextAdhkar(c, System.currentTimeMillis() - 120_000)
         if (adhkar != null && adhkar.at <= System.currentTimeMillis() + 60_000) {
@@ -156,7 +156,12 @@ object PrayerAlarms {
 class PrayerReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
         KashefNative.createChannels(c)
-        if (intent.action == PrayerAlarms.ACTION_FIRE) PrayerAlarms.onFire(c) else PrayerAlarms.refresh(c)
+        when (intent.action) {
+            PrayerAlarms.ACTION_FIRE -> PrayerAlarms.onFire(c)
+            // «إيقاف الأذان»: إلغاء الإشعار بيوقّف صوته
+            KashefNative.ACTION_STOP_ADHAN -> NotificationManagerCompat.from(c).cancel(PrayerAlarms.ADHAN_ID)
+            else -> PrayerAlarms.refresh(c)
+        }
     }
 }
 
