@@ -43,8 +43,9 @@ class HomeScreen extends StatelessWidget {
               crossAxisCount: columns,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              // ارتفاع ثابت بدل نسبة: النسبة كانت بتخلي الكارت أقصر من محتواه في الموبايلات الضيقة
-              mainAxisExtent: 184,
+              // ارتفاع ثابت بدل نسبة: النسبة كانت بتخلي الكارت أقصر من محتواه في الموبايلات الضيقة.
+              // وبيكبر مع خط الموبايل الكبير، عشان العنوان والسطر الصغير مايخرجوش برّه الكارت.
+              mainAxisExtent: 184 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6),
             ),
             itemBuilder: (context, i) => FeatureCard(feature: features[i]),
           ),
