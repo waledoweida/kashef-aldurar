@@ -58,20 +58,16 @@ class S {
     // المميزات (العنوان + السطر الصغير تحته)
     'f_quran_audio': {'ar': 'القرآن الكريم', 'en': 'The Holy Quran'},
     'f_quran_audio_sub': {'ar': '114 سورة بالصوت', 'en': '114 surahs, audio'},
+    'f_mushaf': {'ar': 'المصحف', 'en': 'Mushaf'},
+    'f_mushaf_sub': {'ar': 'اقرا القرآن بالرسم العثماني', 'en': 'Read the Quran in Uthmani script'},
     'f_morning': {'ar': 'أذكار الصباح', 'en': 'Morning Adhkar'},
     'f_morning_sub': {'ar': 'أذكار أول اليوم', 'en': 'Start-of-day remembrance'},
     'f_evening': {'ar': 'أذكار المساء', 'en': 'Evening Adhkar'},
     'f_evening_sub': {'ar': 'أذكار آخر اليوم', 'en': 'End-of-day remembrance'},
     'f_hisn': {'ar': 'حصن المسلم', 'en': 'Fortress of the Muslim'},
     'f_hisn_sub': {'ar': 'أدعية لكل موقف', 'en': 'Supplications for every moment'},
-    'f_fadail': {'ar': 'فضائل الأعمال', 'en': 'Virtues of Deeds'},
-    'f_fadail_sub': {'ar': 'فضائل مرتبة بالموضوع', 'en': 'Virtues by topic'},
     'f_nawawi': {'ar': 'الأربعون النووية', 'en': 'Forty Hadith of Nawawi'},
     'f_nawawi_sub': {'ar': '42 حديث', 'en': '42 hadiths'},
-    'f_islam': {'ar': 'الدين الإسلامي', 'en': 'Learn Islam'},
-    'f_islam_sub': {'ar': 'أبواب تعليمية', 'en': 'Learning chapters'},
-    'f_library': {'ar': 'مكتبة الكتب', 'en': 'Book Library'},
-    'f_library_sub': {'ar': 'قراءة وحفظ ومتابعة', 'en': 'Read, save and track'},
     'f_calculator': {'ar': 'الحاسبة الشرعية', 'en': 'Islamic Calculator'},
     'f_calculator_sub': {'ar': 'الزكاة والمواريث', 'en': 'Zakat and inheritance'},
     'f_tasbeeh': {'ar': 'السبحة المليونية', 'en': 'Million Tasbeeh'},
@@ -343,27 +339,17 @@ class S {
     'content_item_one': {'ar': 'عنصر', 'en': 'item'},
     'content_item_few': {'ar': 'عناصر', 'en': 'items'},
 
-    // المكتبة
-    'lib_empty': {'ar': 'المكتبة بتتجهّز', 'en': 'The library is being prepared'},
-    'lib_empty_sub': {
-      'ar': 'الكتب هتظهر هنا أول ما تتضاف، من غير ما تحتاج تحدّث التطبيق',
-      'en': 'Books will appear here as soon as they are added, with no app update needed'
+    // المصحف
+    'mushaf_continue': {'ar': 'كمّل من مكان ما وقفت', 'en': 'Continue where you stopped'},
+    'mushaf_ayahs': {'ar': 'آياتها', 'en': 'Ayahs:'},
+    'mushaf_surah_title': {'ar': 'سورة {name}', 'en': 'Surah {name}'},
+    'mushaf_smaller': {'ar': 'صغّر الخط', 'en': 'Smaller text'},
+    'mushaf_bigger': {'ar': 'كبّر الخط', 'en': 'Larger text'},
+    'mushaf_error': {'ar': 'ملف المصحف فيه مشكلة، ابعتلنا عشان نصلحه', 'en': 'The Mushaf file has a problem. Please report it so we can fix it'},
+    'mushaf_source': {
+      'ar': 'نص المصحف من مشروع تنزيل (tanzil.net) بالرسم العثماني، من غير أي تعديل',
+      'en': 'Quran text from the Tanzil Project (tanzil.net), Uthmani script, unmodified'
     },
-    'lib_all': {'ar': 'الكل', 'en': 'All'},
-    'lib_download': {'ar': 'تحميل', 'en': 'Download'},
-    'lib_open': {'ar': 'اقرا', 'en': 'Read'},
-    'lib_delete': {'ar': 'امسح من الموبايل', 'en': 'Remove from phone'},
-    'lib_deleted': {'ar': 'الكتاب اتمسح من الموبايل', 'en': 'Book removed from your phone'},
-    'lib_read': {'ar': 'قريته', 'en': 'Read'},
-    'lib_text': {'ar': 'نص', 'en': 'Text'},
-    'lib_offline': {'ar': 'مفيش نت، جرّب تاني لما تتصل', 'en': 'No connection. Try again when you\'re online'},
-    'lib_failed': {'ar': 'التحميل ماكملش، جرّب تاني', 'en': 'The download didn\'t finish. Try again'},
-    'lib_no_pdf_app': {
-      'ar': 'مفيش تطبيق يفتح ملفات PDF على الموبايل. نزّل قارئ PDF وجرّب تاني',
-      'en': 'No app on this phone opens PDF files. Install a PDF reader and try again'
-    },
-    'lib_smaller': {'ar': 'صغّر الخط', 'en': 'Smaller text'},
-    'lib_bigger': {'ar': 'كبّر الخط', 'en': 'Larger text'},
 
     // الإعدادات
     'theme': {'ar': 'الشكل', 'en': 'Appearance'},

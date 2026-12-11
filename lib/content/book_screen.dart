@@ -25,8 +25,6 @@ class BookOptions {
   static const forBook = {
     'hisn': BookOptions(counters: true),
     'nawawi': BookOptions(itemMark: 'memorized', itemMarkLabelKey: 'content_memorized'),
-    'fadail': BookOptions(),
-    'islam': BookOptions(sectionDone: true),
   };
 }
 

@@ -42,8 +42,12 @@ flutter:
   # بيانات صغيرة جوه التطبيق (فهرس السور…). الملفات الكبيرة من GitHub Pages مش من هنا.
   assets:
     - assets/data/surahs.json
+    - assets/data/quran-uthmani.txt
     - assets/data/adhkar.json
     - assets/data/hisn.json
     - assets/data/nawawi.json
-    - assets/data/fadail.json
-    - assets/data/islam.json
+  fonts:
+    # خط المصحف (SIL OFL، الرخصة في assets/fonts/OFL.txt)
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

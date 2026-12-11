@@ -11,7 +11,7 @@ void main() {
 
   testWidgets('من غير محتوى: رسالة واضحة بدل نص من الذاكرة', (tester) async {
     await pumpApp(tester);
-    for (final id in ['morning', 'hisn', 'nawawi', 'fadail', 'islam']) {
+    for (final id in ['morning', 'hisn', 'nawawi']) {
       await openFeature(tester, id);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('content_empty')), findsOneWidget, reason: id);
@@ -67,22 +67,6 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('book_search')), 'كلمة مش موجودة');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('search_empty')), findsOneWidget);
-  });
-
-  testWidgets('الدين الإسلامي: «خلصت الباب» بتعلّم على الباب', (tester) async {
-    ContentRepo.put(ContentRepo.parse('islam', sampleBook));
-    await pumpApp(tester);
-    await openFeature(tester, 'islam');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('section_2')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('section_done')));
-    await tester.pumpAndSettle();
-    expect(find.text(S.t('content_section_finished')), findsOneWidget);
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const ValueKey('section_2')), matching: find.byIcon(Icons.check_rounded)),
-        findsOneWidget);
   });
 
   testWidgets('الأربعين: باب واحد بيعرض الأحاديث على طول، وعلامة «اتحفظ»', (tester) async {

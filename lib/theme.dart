@@ -14,6 +14,9 @@ class AppColors {
 
 const double cardRadius = 28;
 
+/// خط المصحف (assets/fonts/AmiriQuran-Regular.ttf)
+const quranFont = 'AmiriQuran';
+
 ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(

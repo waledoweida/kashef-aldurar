@@ -35,6 +35,10 @@ perms = [
 block = "".join(f'    <uses-permission android:name="{p}"/>\n' for p in perms if p not in m)
 m = m.replace("<application", block + "    <application", 1)
 
+# الإذاعة: http مسموح لسيرفرات البث بس (tool/android_res/xml/network_security_config.xml)
+if "networkSecurityConfig" not in m:
+    m = m.replace("<application", '<application android:networkSecurityConfig="@xml/network_security_config"', 1)
+
 # فتح رابط جوجل بلاي من رسالة التحديث (أندرويد 11+ محتاج يعرف إن التطبيق بيفتح روابط)
 if "android.intent.action.VIEW" not in m.split("<application")[0]:
     m = m.replace("<application", """<queries>
@@ -79,14 +83,6 @@ def widget(name, info, label):
 """
 
 
-# الكتب المحمّلة بتتفتح في تطبيق الـ PDF عن طريق FileProvider (من غير صلاحية تخزين)
-parts["androidx.core.content.FileProvider"] = """
-        <provider android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.files" android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
-        </provider>
-"""
 parts[".PrayerWidgetProvider"] = widget("PrayerWidgetProvider", "widget_prayer_info", "مواقيت الصلاة")
 parts[".TasbeehWidgetProvider"] = widget("TasbeehWidgetProvider", "widget_tasbeeh_info", "السبحة المليونية")
 for marker, xml in parts.items():
