@@ -14,10 +14,16 @@ Future<void> homeAt(WidgetTester tester, int hour, [int minute = 0]) async {
 
 void main() {
   test('المتبقي بالدقايق، وبالساعات لو أكتر من ساعة', () {
-    expect(remainingText(const Duration(minutes: 9)), '9 دقيقة');
-    expect(remainingText(const Duration(minutes: 8, seconds: 10)), '9 دقيقة');
-    expect(remainingText(const Duration(hours: 2)), '2 ساعة');
-    expect(remainingText(const Duration(hours: 1, minutes: 5)), '1 ساعة و5 دقيقة');
+    expect(remainingText(const Duration(minutes: 9)), '9 دقايق');
+    expect(remainingText(const Duration(minutes: 8, seconds: 10)), '9 دقايق');
+    expect(remainingText(const Duration(minutes: 1)), '1 دقيقة');
+    expect(remainingText(const Duration(minutes: 2)), 'دقيقتين');
+    expect(remainingText(const Duration(minutes: 5)), '5 دقايق');
+    expect(remainingText(const Duration(minutes: 45)), '45 دقيقة');
+    expect(remainingText(const Duration(hours: 2)), 'ساعتين');
+    expect(remainingText(const Duration(hours: 5, minutes: 9)), '5 ساعات و9 دقايق');
+    expect(remainingText(const Duration(hours: 1, minutes: 1)), '1 ساعة ودقيقة');
+    expect(remainingText(const Duration(hours: 11, minutes: 30)), '11 ساعة و30 دقيقة');
     expect(shortTime(DateTime(2026, 1, 1, 16, 58)), '4:58');
     expect(shortTime(DateTime(2026, 1, 1, 0, 5)), '12:05');
   });

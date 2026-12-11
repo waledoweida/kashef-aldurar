@@ -20,13 +20,28 @@ String shortTime(DateTime t) {
   return '$h:${t.minute.toString().padLeft(2, '0')}';
 }
 
+/// العدد مع الكلمة بالعربي المظبوط: 1 دقيقة، دقيقتين، 3 دقايق، 11 دقيقة
+String _countAr(int n, String one, String two, String few) {
+  if (n == 1) return one;
+  if (n == 2) return two;
+  final r = n % 100;
+  if (r >= 3 && r <= 10) return '$n $few';
+  return '$n $one';
+}
+
 /// المتبقي بالدقايق، ولو أكتر من ساعة بالساعات والدقايق
 String remainingText(Duration d) {
   final mins = (d.inSeconds / 60).ceil().clamp(0, 24 * 60);
-  if (mins < 60) return S.t('home_minutes').replaceAll('{n}', '$mins');
   final h = mins ~/ 60, m = mins % 60;
-  if (m == 0) return S.t('home_hours_only').replaceAll('{h}', '$h');
-  return S.t('home_hours').replaceAll('{h}', '$h').replaceAll('{m}', '$m');
+  if (!S.isAr) {
+    if (h == 0) return '$m min';
+    return m == 0 ? '$h h' : '$h h $m min';
+  }
+  final hs = _countAr(h, 'ساعة', 'ساعتين', 'ساعات');
+  final ms = _countAr(m, 'دقيقة', 'دقيقتين', 'دقايق');
+  if (h == 0) return mins == 1 ? '1 دقيقة' : ms;
+  if (m == 0) return h == 1 ? '1 ساعة' : hs;
+  return '${h == 1 ? '1 ساعة' : hs} و${m == 1 ? 'دقيقة' : ms}';
 }
 
 /// أذكار الصباح من الفجر للضهر، والمساء من العصر للعشاء (نفس أوقات التذكير اللي في الإعدادات تقريبًا)
@@ -127,7 +142,7 @@ class _PrayerCard extends StatelessWidget {
               colors: [AppColors.navy, AppColors.navyDark],
             ),
             boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8))
+              BoxShadow(color: AppColors.navyDark.withValues(alpha: 0.25), blurRadius: 12, offset: Offset.zero)
             ],
           ),
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -231,14 +246,17 @@ class _Stop extends StatelessWidget {
         child: Text(name,
             style: TextStyle(
                 color: on ? AppColors.goldLight : Colors.white70,
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
       ),
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(time,
             textDirection: TextDirection.ltr,
-            style: TextStyle(color: on ? Colors.white : Colors.white70, fontSize: 15, fontWeight: FontWeight.w700)),
+            style: TextStyle(
+                color: on ? Colors.white : Colors.white70,
+                fontSize: 14,
+                fontWeight: on ? FontWeight.w800 : FontWeight.w600)),
       ),
     ]);
   }
@@ -283,16 +301,24 @@ class _AdhkarPrompt extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-                  Text(S.t(morning ? 'home_start_morning' : 'home_start_evening'),
-                      style: const TextStyle(color: AppColors.navyDark, fontSize: 17, fontWeight: FontWeight.w900)),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(10)),
-                    child: Text(S.t('home_now'),
-                        style: const TextStyle(color: AppColors.goldLight, fontSize: 12, fontWeight: FontWeight.w800)),
-                  ),
-                ]),
+                // «الآن» لازقة في آخر الجملة، ولو الجملة نزلت سطرين بتنزل معاها
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: S.t(morning ? 'home_start_morning' : 'home_start_evening')),
+                    const TextSpan(text: ' '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(10)),
+                        child: Text(S.t('home_now'),
+                            style:
+                                const TextStyle(color: AppColors.goldLight, fontSize: 11, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ]),
+                  style: const TextStyle(color: AppColors.navyDark, fontSize: 16, fontWeight: FontWeight.w900),
+                ),
                 const SizedBox(height: 4),
                 Text(S.t(morning ? 'home_after_fajr' : 'home_after_asr'),
                     style: TextStyle(color: AppColors.navyDark.withValues(alpha: 0.7), fontSize: 13)),
@@ -305,10 +331,15 @@ class _AdhkarPrompt extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.navy,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               ),
-              child: Text(S.t('home_start'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(S.t('home_start'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(width: 2),
+                // السهم بيشاور لقدّام: للشمال في العربي
+                const Icon(Icons.chevron_right_rounded, color: AppColors.goldLight, size: 20),
+              ]),
             ),
           ]),
         ),
