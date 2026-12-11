@@ -269,6 +269,16 @@ class Recitation extends ChangeNotifier {
     _prefs?.setString(_kLast, LastListen(reciter.id, s.number, index).encode());
   }
 
+  /// للاختبارات بس: كأن السورة دي شغالة عند العنصر ده من قائمة التشغيل
+  @visibleForTesting
+  void debugPlaying(Surah s, int index) {
+    surah = s;
+    _playlist = surahPlaylist(s.number, s.ayahs, bismillahBefore: s.bismillahBefore);
+    this.index = index;
+    status = RecitationStatus.playing;
+    notifyListeners();
+  }
+
   /// للاختبارات بس: يرجّع الحالة لأولها
   @visibleForTesting
   void resetForTest() {

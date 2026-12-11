@@ -17,7 +17,9 @@ import 'surahs.dart';
 /// القرآن الكريم بالصوت: الـ 114 سورة، واختيار القارئ، وتحميل السورة للاستماع من غير نت.
 /// فهرس السور جوه التطبيق، فالشاشة بتفتح من غير نت؛ النت محتاجينه بس للسور اللي لسه ماتحمّلتش.
 class QuranAudioScreen extends StatefulWidget {
-  const QuranAudioScreen({super.key});
+  /// true لما الشاشة تبقى تبويب «الاستماع» جوه QuranScreen: من غير شريط علوي ولا مشغّل تحت
+  final bool embedded;
+  const QuranAudioScreen({super.key, this.embedded = false});
 
   @override
   State<QuranAudioScreen> createState() => _QuranAudioScreenState();
@@ -86,68 +88,80 @@ class _QuranAudioScreenState extends State<QuranAudioScreen> {
   @override
   Widget build(BuildContext context) {
     final surahs = _surahs;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(S.t('f_quran_audio')),
-        actions: [
-          IconButton(
-            key: const ValueKey('quran_downloads'),
-            tooltip: S.t('quran_downloads'),
-            icon: const Icon(Icons.download_done_rounded),
-            onPressed: () =>
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const RecitationDownloadsScreen())),
-          ),
-        ],
-      ),
-      body: surahs == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListenableBuilder(
-              listenable: Listenable.merge([rec, dl]),
-              builder: (context, _) {
-                final last = rec.last;
-                final showResume = !rec.active && last != null;
-                // عناصر ثابتة فوق القائمة: القارئ، و«كمّل»، ورسالة النت لو التحميل وقف
-                final header = <Widget>[
-                  _ReciterCard(reciter: rec.reciter, onTap: _pickReciter),
-                  if (showResume) _ResumeCard(last: last, onTap: rec.resume),
-                  if (dl.offline) const OfflineMessage(messageKey: 'quran_download_offline'),
-                ];
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  itemCount: header.length + surahs.length + 1,
-                  itemBuilder: (context, i) {
-                    if (i < header.length) return header[i];
-                    final k = i - header.length;
-                    if (k == surahs.length) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(S.t('quran_sources'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                      );
-                    }
-                    final s = surahs[k];
-                    return _SurahTile(
-                      surah: s,
-                      reciter: rec.reciter,
-                      playing: rec.active && rec.surah?.number == s.number,
-                      download: dl.status(rec.reciter, s),
-                      queued: dl.isQueued(rec.reciter, s.number),
-                      canDownload: dl.rootDir != null,
-                      onTap: () => _play(s),
-                      onDownload: () => dl.enqueue(rec.reciter, s),
-                      onCancel: () => dl.cancel(rec.reciter, s.number),
+    final Widget body = surahs == null
+        ? const Center(child: CircularProgressIndicator())
+        : ListenableBuilder(
+            listenable: Listenable.merge([rec, dl]),
+            builder: (context, _) {
+              final last = rec.last;
+              final showResume = !rec.active && last != null;
+              // عناصر ثابتة فوق القائمة: القارئ، و«كمّل»، ورسالة النت لو التحميل وقف
+              final header = <Widget>[
+                _ReciterCard(reciter: rec.reciter, onTap: _pickReciter),
+                if (showResume) _ResumeCard(last: last, onTap: rec.resume),
+                if (dl.offline) const OfflineMessage(messageKey: 'quran_download_offline'),
+              ];
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: header.length + surahs.length + 1,
+                itemBuilder: (context, i) {
+                  if (i < header.length) return header[i];
+                  final k = i - header.length;
+                  if (k == surahs.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(S.t('quran_sources'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     );
-                  },
-                );
-              },
-            ),
-      bottomNavigationBar: ListenableBuilder(
-        listenable: rec,
-        builder: (context, _) => rec.surah == null ? const SizedBox.shrink() : const NowPlayingBar(),
-      ),
+                  }
+                  final s = surahs[k];
+                  return _SurahTile(
+                    surah: s,
+                    reciter: rec.reciter,
+                    playing: rec.active && rec.surah?.number == s.number,
+                    download: dl.status(rec.reciter, s),
+                    queued: dl.isQueued(rec.reciter, s.number),
+                    canDownload: dl.rootDir != null,
+                    onTap: () => _play(s),
+                    onDownload: () => dl.enqueue(rec.reciter, s),
+                    onCancel: () => dl.cancel(rec.reciter, s.number),
+                  );
+                },
+              );
+            },
+          );
+    if (widget.embedded) return body;
+    return Scaffold(
+      appBar: AppBar(title: Text(S.t('f_quran')), actions: const [DownloadsButton()]),
+      body: body,
+      bottomNavigationBar: const NowPlayingSlot(),
     );
   }
+}
+
+/// زرار «التحميلات» اللي في الشريط العلوي
+class DownloadsButton extends StatelessWidget {
+  const DownloadsButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        key: const ValueKey('quran_downloads'),
+        tooltip: S.t('quran_downloads'),
+        icon: const Icon(Icons.download_done_rounded),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecitationDownloadsScreen())),
+      );
+}
+
+/// المشغّل اللي تحت: بيظهر بس لما فيه سورة شغالة
+class NowPlayingSlot extends StatelessWidget {
+  const NowPlayingSlot({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Recitation.instance,
+        builder: (context, _) => Recitation.instance.surah == null ? const SizedBox.shrink() : const NowPlayingBar(),
+      );
 }
 
 class _ReciterCard extends StatelessWidget {
