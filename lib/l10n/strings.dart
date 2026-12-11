@@ -89,6 +89,47 @@ class S {
     'tasbeeh_goal': {'ar': 'الهدف', 'en': 'Goal'},
     'tasbeeh_laps': {'ar': 'اتختم', 'en': 'Completed'},
 
+    // الحاسبة الشرعية
+    'zakat_title': {'ar': 'زكاة المال', 'en': 'Zakat on wealth'},
+    'zakat_intro': {
+      'ar': 'اكتب اللي عندك، والحاسبة تجمعه وتقارنه بالنصاب',
+      'en': 'Enter what you own and the calculator compares the total with the nisab'
+    },
+    'zakat_cash': {'ar': 'الفلوس (كاش ورصيد في البنك)', 'en': 'Cash and bank balance'},
+    'zakat_trade': {'ar': 'قيمة بضاعة التجارة', 'en': 'Value of trade goods'},
+    'zakat_gold_grams': {'ar': 'الدهب (بالجرام)', 'en': 'Gold (grams)'},
+    'zakat_karat': {'ar': 'العيار', 'en': 'Karat'},
+    'zakat_silver_grams': {'ar': 'الفضة (بالجرام)', 'en': 'Silver (grams)'},
+    'zakat_prices': {'ar': 'أسعار النهارده', 'en': 'Today\'s prices'},
+    'zakat_prices_hint': {
+      'ar': 'اكتب سعر الجرام بنفس العملة اللي كتبت بيها الفلوس',
+      'en': 'Enter the price per gram in the same currency as your money'
+    },
+    'zakat_gold_price': {'ar': 'سعر جرام الدهب عيار 24', 'en': 'Price of 1g of 24k gold'},
+    'zakat_silver_price': {'ar': 'سعر جرام الفضة', 'en': 'Price of 1g of silver'},
+    'zakat_suggested': {'ar': 'سعر استرشادي:', 'en': 'Guide price:'},
+    'zakat_basis': {'ar': 'النصاب على', 'en': 'Nisab based on'},
+    'zakat_basis_gold': {'ar': 'الدهب (85 جرام)', 'en': 'Gold (85g)'},
+    'zakat_basis_silver': {'ar': 'الفضة (595 جرام)', 'en': 'Silver (595g)'},
+    'zakat_calc': {'ar': 'احسب', 'en': 'Calculate'},
+    'zakat_reset': {'ar': 'امسح', 'en': 'Clear'},
+    'zakat_due': {'ar': 'الزكاة المستحقة (2.5%)', 'en': 'Zakat due (2.5%)'},
+    'zakat_not_due': {'ar': 'مالك لسه ماوصلش النصاب، فمفيش زكاة', 'en': 'Your wealth is below the nisab, so no zakat is due'},
+    'zakat_total': {'ar': 'مجموع مالك', 'en': 'Your total'},
+    'zakat_nisab': {'ar': 'النصاب', 'en': 'Nisab'},
+    'zakat_need_gold_price': {'ar': 'اكتب سعر جرام الدهب عشان نعرف النصاب', 'en': 'Enter the gold price to work out the nisab'},
+    'zakat_need_silver_price': {'ar': 'اكتب سعر جرام الفضة عشان نعرف النصاب', 'en': 'Enter the silver price to work out the nisab'},
+    'zakat_need_metal_price': {
+      'ar': 'كتبت دهب أو فضة من غير سعرهم، اكتب السعر عشان نحسب قيمتهم',
+      'en': 'You entered gold or silver without its price. Enter the price to value it'
+    },
+    'zakat_invalid': {'ar': 'فيه رقم مش مظبوط، اتأكد من الخانات', 'en': 'One of the numbers isn\'t valid. Check the fields'},
+    'zakat_notes': {
+      'ar': 'الزكاة بتجب لما المال يوصل النصاب ويعدّي عليه سنة هجرية كاملة. الحاسبة للاسترشاد، ولو عندك ديون أو أسهم أو حالة خاصة اسأل أهل العلم.',
+      'en': 'Zakat is due when wealth reaches the nisab and a full lunar year passes on it. This is a guide; for debts, shares or special cases, ask a scholar.'
+    },
+    'inheritance_title': {'ar': 'حاسبة المواريث', 'en': 'Inheritance calculator'},
+
     // المواقيت
     'p_fajr': {'ar': 'الفجر', 'en': 'Fajr'},
     'p_sunrise': {'ar': 'الشروق', 'en': 'Sunrise'},

@@ -35,11 +35,18 @@ class RemoteSettings {
   final String updateMessageEn;
   final List<RadioStation> stations;
 
+  /// سعر جرام الدهب عيار 24 وجرام الفضة الاسترشادي من لوحة التحكم (0 = مش متحدد).
+  /// الحاسبة بتعرضه كاقتراح بس، والمستخدم بيكتب السعر اللي يعرفه.
+  final double goldPrice;
+  final double silverPrice;
+
   const RemoteSettings({
     this.latestBuild = 0,
     this.updateMessageAr = '',
     this.updateMessageEn = '',
     this.stations = defaultStations,
+    this.goldPrice = 0,
+    this.silverPrice = 0,
   });
 
   // مقصود إن مفيش أي حقل «تحديث إجباري» هنا: التحديث اختياري دايمًا (قرار ثابت للتطبيق)
@@ -54,7 +61,14 @@ class RemoteSettings {
       updateMessageAr: '${m['updateMessageAr'] ?? ''}',
       updateMessageEn: '${m['updateMessageEn'] ?? ''}',
       stations: list.isEmpty ? defaultStations : list,
+      goldPrice: _price(m['goldPrice']),
+      silverPrice: _price(m['silverPrice']),
     );
+  }
+
+  static double _price(Object? v) {
+    final d = v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
+    return d.isFinite && d > 0 ? d : 0;
   }
 
   Map<String, dynamic> toMap() => {
@@ -62,6 +76,8 @@ class RemoteSettings {
         'updateMessageAr': updateMessageAr,
         'updateMessageEn': updateMessageEn,
         'stations': stations.map((s) => s.toJson()).toList(),
+        'goldPrice': goldPrice,
+        'silverPrice': silverPrice,
       };
 
   static RemoteSettings cached(SharedPreferences p) {

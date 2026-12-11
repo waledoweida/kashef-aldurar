@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../calculator/calculator_screen.dart';
 import '../features.dart';
 import '../l10n/strings.dart';
 import '../prayer/prayer_screen.dart';
@@ -14,6 +15,7 @@ Widget screenFor(Feature f, AppState state) => switch (f.id) {
       'prayer' => const PrayerScreen(),
       'tasbeeh' => const TasbeehScreen(),
       'radio' => const RadioScreen(),
+      'calculator' => const CalculatorScreen(),
       _ => ComingSoonScreen(feature: f),
     };
 
