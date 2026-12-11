@@ -17,7 +17,8 @@ class FileStore {
     return Uri.parse('$baseUrl$clean');
   }
 
-  static Future<Directory> _root() async {
+  /// فولدر الملفات المحمّلة كلها. التلاوات في فولدر جوه منه (recitations/).
+  static Future<Directory> root() async {
     final dir = Directory('${(await getApplicationSupportDirectory()).path}/files');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
@@ -26,7 +27,7 @@ class FileStore {
   static String localName(String path) => path.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
 
   static Future<File?> cached(String path) async {
-    final f = File('${(await _root()).path}/${localName(path)}');
+    final f = File('${(await root()).path}/${localName(path)}');
     return await f.exists() && await f.length() > 0 ? f : null;
   }
 
@@ -35,23 +36,34 @@ class FileStore {
   static Future<File> ensure(String path, {void Function(double? p)? onProgress}) async {
     final existing = await cached(path);
     if (existing != null) return existing;
-    final root = await _root();
-    final target = File('${root.path}/${localName(path)}');
+    final target = File('${(await root()).path}/${localName(path)}');
+    return download(urlFor(path), target, onProgress: onProgress);
+  }
+
+  /// تحميل رابط لملف معيّن. بيتستخدم من ensure ومن تحميل التلاوات (ملف لكل آية).
+  /// minBytes: أي ملف أصغر من كده يتحسب ناقص (زي صفحة خطأ رجعت بدل الصوت).
+  static Future<File> download(Uri url, File target,
+      {void Function(double? p)? onProgress, int minBytes = 1, http.Client? client}) async {
+    await target.parent.create(recursive: true);
     // بنحمّل في ملف مؤقت ونغيّر اسمه في الآخر، عشان تحميل اتقطع في النص مايتحسبش ملف سليم
     final tmp = File('${target.path}.part');
-    final client = http.Client();
+    final c = client ?? http.Client();
     try {
-      final res = await client.send(http.Request('GET', urlFor(path))).timeout(const Duration(seconds: 20));
+      final res = await c.send(http.Request('GET', url)).timeout(const Duration(seconds: 20));
       if (res.statusCode != 200) throw FileStoreOffline();
       final total = res.contentLength;
       var got = 0;
       final sink = tmp.openWrite();
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        got += chunk.length;
-        onProgress?.call(total != null && total > 0 ? got / total : null);
+      try {
+        await for (final chunk in res.stream.timeout(const Duration(seconds: 30))) {
+          sink.add(chunk);
+          got += chunk.length;
+          onProgress?.call(total != null && total > 0 ? got / total : null);
+        }
+      } finally {
+        await sink.close();
       }
-      await sink.close();
+      if (got < minBytes) throw FileStoreOffline();
       return await tmp.rename(target.path);
     } on SocketException {
       throw FileStoreOffline();
@@ -60,7 +72,7 @@ class FileStore {
     } on http.ClientException {
       throw FileStoreOffline();
     } finally {
-      client.close();
+      if (client == null) c.close();
       if (await tmp.exists()) {
         try {
           await tmp.delete();

@@ -1,0 +1,20 @@
+name: Reciters
+
+# بيتأكد إن روابط التلاوات على EveryAyah.com شغالة لكل قارئ.
+# بيشتغل لما قائمة القرّاء تتغيّر، وكل أسبوع عشان لو الموقع غيّر فولدر نعرف بدري، وبإيدك.
+on:
+  push:
+    paths:
+      - lib/quran/reciters.dart
+      - tool/check_reciters.sh
+      - .github/workflows/reciters.yml
+  schedule:
+    - cron: '0 6 * * 5'
+  workflow_dispatch:
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash tool/check_reciters.sh
