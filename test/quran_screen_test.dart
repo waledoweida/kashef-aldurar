@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/app_scope.dart';
 import 'package:kashef_aldurar/quran/downloads_screen.dart';
+import 'package:kashef_aldurar/quran/mushaf.dart';
 import 'package:kashef_aldurar/quran/quran_audio_screen.dart';
 import 'package:kashef_aldurar/quran/recitation.dart';
 import 'package:kashef_aldurar/quran/recitation_downloads.dart';
 import 'package:kashef_aldurar/quran/surahs.dart';
 
 import 'home_test.dart' show goBack, openFeature, pumpApp;
+import 'mushaf_test.dart' show loadRealMushaf;
 
 void main() {
   setUp(() => Recitation.instance.resetForTest());
   tearDown(() => Recitation.instance.resetForTest());
 
   Future<void> openQuran(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+    // المصحف (التبويب الأول) بيقرا ملف كبير: بنحطه جاهز عشان الاختبار مايستناهوش
+    Mushaf.put(loadRealMushaf());
+    addTearDown(() => Mushaf.put(null));
     await pumpApp(tester, prefs: prefs);
     // الفهرس ومكان الملفات (path_provider) بيردّوا بشكل غير متزامن حقيقي، فبنجهّزهم برّه
     // الوقت الوهمي بتاع الاختبار عشان مايستنوش للأبد.
@@ -21,7 +26,9 @@ void main() {
       await SurahIndex.load();
       await RecitationDownloads.instance.ensureReady();
     });
-    await openFeature(tester, 'quran_audio');
+    await openFeature(tester, 'quran');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quran_tab_listen')));
     await tester.pumpAndSettle();
   }
 
@@ -34,7 +41,8 @@ void main() {
     expect(find.text('البقرة'), findsOneWidget);
     expect(find.text('286 آية • مدنية'), findsOneWidget);
     // آخر سورة موجودة في القائمة (ListView.builder)
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('surah_114')), 600);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('surah_114')), 600,
+        scrollable: find.descendant(of: find.byType(QuranAudioScreen), matching: find.byType(Scrollable)).first);
     expect(find.text('الناس'), findsOneWidget);
     await goBack(tester);
   });

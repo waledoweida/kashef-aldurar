@@ -19,8 +19,7 @@ class Feature {
 
 /// الترتيب هنا هو ترتيب الكروت في الرئيسية (من اليمين للشمال في العربي)
 const features = <Feature>[
-  Feature('quran_audio', Icons.headphones_rounded),
-  Feature('mushaf', Icons.menu_book_rounded),
+  Feature('quran', Icons.menu_book_rounded),
   Feature('prayer', Icons.access_time_filled_rounded),
   Feature('morning', Icons.wb_sunny_rounded),
   Feature('evening', Icons.nightlight_round),

@@ -56,10 +56,8 @@ class S {
     'update_later': {'ar': 'بعدين', 'en': 'Later'},
 
     // المميزات (العنوان + السطر الصغير تحته)
-    'f_quran_audio': {'ar': 'القرآن الكريم', 'en': 'The Holy Quran'},
-    'f_quran_audio_sub': {'ar': '114 سورة بالصوت', 'en': '114 surahs, audio'},
-    'f_mushaf': {'ar': 'المصحف', 'en': 'Mushaf'},
-    'f_mushaf_sub': {'ar': 'اقرا القرآن بالرسم العثماني', 'en': 'Read the Quran in Uthmani script'},
+    'f_quran': {'ar': 'القرآن الكريم', 'en': 'The Holy Quran'},
+    'f_quran_sub': {'ar': 'اقرا واسمع 114 سورة', 'en': 'Read and listen, 114 surahs'},
     'f_morning': {'ar': 'أذكار الصباح', 'en': 'Morning Adhkar'},
     'f_morning_sub': {'ar': 'أذكار أول اليوم', 'en': 'Start-of-day remembrance'},
     'f_evening': {'ar': 'أذكار المساء', 'en': 'Evening Adhkar'},
@@ -254,6 +252,10 @@ class S {
 
     // القرآن الكريم (صوت)
     'quran_reciter': {'ar': 'القارئ', 'en': 'Reciter'},
+    'quran_tab_read': {'ar': 'المصحف', 'en': 'Mushaf'},
+    'quran_tab_listen': {'ar': 'الاستماع', 'en': 'Listen'},
+    'mushaf_play': {'ar': 'شغّل التلاوة', 'en': 'Play recitation'},
+    'mushaf_tap_hint': {'ar': 'دوس على أي آية عشان التلاوة تبدأ منها', 'en': 'Tap any ayah to start the recitation from it'},
     'quran_pick_reciter': {'ar': 'اختار القارئ', 'en': 'Choose a reciter'},
     'quran_ayah': {'ar': 'الآية', 'en': 'Ayah'},
     'quran_ayah_one': {'ar': 'آية', 'en': 'ayah'},

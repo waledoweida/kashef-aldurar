@@ -36,6 +36,11 @@ ThemeData buildTheme(Brightness brightness) {
       foregroundColor: dark ? Colors.white : AppColors.greenDark,
       elevation: 0,
     ),
+    tabBarTheme: TabBarThemeData(
+      indicatorColor: AppColors.gold,
+      labelColor: dark ? AppColors.goldLight : AppColors.greenDark,
+      unselectedLabelColor: AppColors.textMuted,
+    ),
     cardTheme: CardThemeData(
       color: dark ? const Color(0xFF1C2420) : AppColors.card,
       elevation: 0,
