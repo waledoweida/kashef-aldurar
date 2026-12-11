@@ -13,7 +13,7 @@ import 'recitation.dart';
 import 'reciters.dart';
 import 'surahs.dart';
 
-/// المصحف للقراءة: فهرس السور، والسورة بخط المصحف، وبيفتكر وقفت فين
+/// المصحف للقراءة: فهرس السور، وصفحات مصحف المدينة (604 صفحة) بخط المصحف، وبيفتكر وقفت فين
 class MushafScreen extends StatefulWidget {
   /// true لما الشاشة تبقى تبويب «المصحف» جوه QuranScreen
   final bool embedded;
@@ -23,29 +23,38 @@ class MushafScreen extends StatefulWidget {
   State<MushafScreen> createState() => _MushafScreenState();
 }
 
+/// طريقة التقليب: صفحة صفحة للجنب زي المصحف المطبوع، أو الصفحات ورا بعض لتحت
+enum MushafMode { pages, scroll }
+
 class MushafPrefs {
   final SharedPreferences prefs;
   const MushafPrefs(this.prefs);
 
-  int? get lastSurah => prefs.getInt('mushaf_last');
-  double position(int n) => prefs.getDouble('mushaf_pos_$n') ?? 0;
-  double get fontSize => prefs.getDouble('mushaf_font') ?? 26;
-
-  Future<void> save(int n, double pos) async {
-    await prefs.setInt('mushaf_last', n);
-    await prefs.setDouble('mushaf_pos_$n', pos.clamp(0.0, 1.0));
+  /// آخر صفحة. النسخة اللي قبل كده كانت بتحفظ آخر سورة بس (mushaf_last)، فبنكمّل من أول صفحتها
+  int? lastPage(Mushaf m) {
+    final p = prefs.getInt('mushaf_page');
+    if (p != null) return p.clamp(1, Mushaf.pageCount);
+    final s = prefs.getInt('mushaf_last');
+    if (s == null || s < 1 || s > SurahIndex.count) return null;
+    return m.pageOf(s, 1);
   }
 
+  Future<void> savePage(int p) => prefs.setInt('mushaf_page', p);
+
+  double get fontSize => prefs.getDouble('mushaf_font') ?? 24;
   Future<void> setFontSize(double v) => prefs.setDouble('mushaf_font', v);
+
+  MushafMode get mode => prefs.getString('mushaf_mode') == 'scroll' ? MushafMode.scroll : MushafMode.pages;
+  Future<void> setMode(MushafMode m) => prefs.setString('mushaf_mode', m.name);
 }
 
 class _MushafScreenState extends State<MushafScreen> {
   late final Future<Mushaf> _future = Mushaf.load();
 
-  void _open(BuildContext context, Surah s) {
+  void _open(BuildContext context, int page) {
     Analytics.action('mushaf', 'open');
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => SurahReaderScreen(number: s.number)))
+        .push(MaterialPageRoute(builder: (_) => MushafReaderScreen(page: page)))
         .then((_) => setState(() {}));
   }
 
@@ -58,25 +67,26 @@ class _MushafScreenState extends State<MushafScreen> {
         if (snap.hasError) {
           return Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(S.t('mushaf_error'))));
         }
+        final m = snap.data;
         final surahs = SurahIndex.cached;
-        if (!snap.hasData || surahs == null) return const Center(child: CircularProgressIndicator());
-        final last = prefs.lastSurah;
-        final lastSurah = last == null ? null : SurahIndex.byNumber(last);
+        if (m == null || surahs == null) return const Center(child: CircularProgressIndicator());
+        final last = prefs.lastPage(m);
         return ListView.builder(
           key: const ValueKey('mushaf_list'),
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
           itemCount: surahs.length + 2,
           itemBuilder: (context, i) {
             if (i == 0) {
-              if (lastSurah == null) return const SizedBox.shrink();
+              if (last == null) return const SizedBox.shrink();
+              final at = SurahIndex.byNumber(m.page(last).first.surah);
               return Card(
                 key: const ValueKey('mushaf_continue'),
                 color: AppColors.gold.withValues(alpha: 0.15),
                 child: ListTile(
                   leading: const Icon(Icons.bookmark_rounded, color: AppColors.gold),
                   title: Text(S.t('mushaf_continue')),
-                  subtitle: Text(lastSurah.name),
-                  onTap: () => _open(context, lastSurah),
+                  subtitle: Text('${at?.name ?? ''} • ${S.t('mushaf_page')} $last'),
+                  onTap: () => _open(context, last),
                 ),
               );
             }
@@ -88,6 +98,7 @@ class _MushafScreenState extends State<MushafScreen> {
               );
             }
             final s = surahs[i - 1];
+            final page = m.pageOf(s.number, 1);
             return ListTile(
               key: ValueKey('mushaf_surah_${s.number}'),
               leading: CircleAvatar(
@@ -96,8 +107,9 @@ class _MushafScreenState extends State<MushafScreen> {
                     style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700)),
               ),
               title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${S.t(s.meccan ? 'quran_meccan' : 'quran_medinan')} • ${S.t('mushaf_ayahs')} ${s.ayahs}'),
-              onTap: () => _open(context, s),
+              subtitle: Text('${S.t(s.meccan ? 'quran_meccan' : 'quran_medinan')} • ${S.t('mushaf_ayahs')} ${s.ayahs}'
+                  ' • ${S.t('mushaf_page')} $page'),
+              onTap: () => _open(context, page),
             );
           },
         );
@@ -108,36 +120,53 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 }
 
-class SurahReaderScreen extends StatefulWidget {
-  final int number;
-  const SurahReaderScreen({super.key, required this.number});
+/// صفحات المصحف. التلاوة بتشتغل من هنا، والآية اللي بتتقري بتتلوّن والصفحة بتقلب معاها.
+class MushafReaderScreen extends StatefulWidget {
+  final int page;
+  const MushafReaderScreen({super.key, required this.page});
 
   @override
-  State<SurahReaderScreen> createState() => _SurahReaderScreenState();
+  State<MushafReaderScreen> createState() => _MushafReaderScreenState();
 }
 
-class _SurahReaderScreenState extends State<SurahReaderScreen> {
-  final _scroll = ScrollController();
+class _MushafReaderScreenState extends State<MushafReaderScreen> {
   final rec = Recitation.instance;
-  late int _n = widget.number;
+  late int _page = widget.page.clamp(1, Mushaf.pageCount);
   MushafPrefs? _prefs;
-  double _font = 26;
+  double _font = 24;
+  MushafMode _mode = MushafMode.pages;
+  Mushaf? _m;
 
-  /// علامة صغيرة في أول كل آية، عشان الشاشة تنزل للآية اللي بتتقري
-  List<GlobalKey> _anchors = const [];
-  final _bismillahKey = GlobalKey();
-  List<TapGestureRecognizer> _taps = const [];
+  late PageController _pager = PageController(initialPage: _page - 1);
 
-  /// المستخدم شغّل التلاوة من هنا: الشاشة تمشي مع القارئ، ولو السورة خلصت تنقل للي بعدها
+  /// في وضع «لتحت» القائمة بتتبني حوالين صفحة البداية، عشان الفتح على أي صفحة يبقى على طول
+  late int _center = _page;
+  final _centerKey = UniqueKey();
+  final _scroll = ScrollController();
+  final _pageKeys = <int, GlobalKey>{};
+
+  /// علامة في أول الآية اللي بتتقري، عشان الشاشة تنزل لها
+  final _currentKey = GlobalKey();
+  final _taps = <int, TapGestureRecognizer>{};
+
+  /// التلاوة شغالة في الصفحة اللي قدّامك: الصفحات تقلب مع القارئ، لحد ما المستخدم يقلّب بنفسه لمكان تاني
   bool _follow = false;
   AyahRef? _shown;
+
+  /// التقليب ده من عندنا (بنتابع القارئ) مش من المستخدم
+  bool _jumping = false;
 
   @override
   void initState() {
     super.initState();
     rec.addListener(_onRecitation);
-    // لو التلاوة شغالة أصلًا في السورة دي، الشاشة تمشي معاها
-    _follow = rec.active && rec.surah?.number == _n;
+    Mushaf.load().then((m) {
+      if (!mounted) return;
+      setState(() => _m = m);
+      // فتحت الصفحة اللي بتتقري: الشاشة تنزل للآية وتمشي معاها
+      _follow = _pageOfCurrent() == _page;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followCurrent(animate: false));
+    });
   }
 
   @override
@@ -148,33 +177,26 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       rec.attach(prefs);
       _prefs = MushafPrefs(prefs);
       _font = _prefs!.fontSize;
-      _restore();
+      _mode = _prefs!.mode;
+      _prefs!.savePage(_page);
     }
   }
 
-  void _restore() {
-    final pos = _prefs!.position(_n);
-    // آخر سورة بتتسجّل أول ما تتفتح، عشان «كمّل» يظهر على طول لما ترجع للفهرس
-    _prefs!.save(_n, pos);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      if (_follow && _scrollToCurrent(animate: false)) return;
-      final max = _scroll.position.maxScrollExtent;
-      _scroll.jumpTo((pos * max).clamp(0.0, max));
-    });
+  @override
+  void dispose() {
+    rec.removeListener(_onRecitation);
+    for (final t in _taps.values) {
+      t.dispose();
+    }
+    _pager.dispose();
+    _scroll.dispose();
+    super.dispose();
   }
 
-  double get _fraction {
-    if (!_scroll.hasClients) return 0;
-    final max = _scroll.position.maxScrollExtent;
-    return max <= 0 ? 0 : _scroll.offset / max;
-  }
-
-  void _go(int n) {
-    _prefs!.save(_n, _fraction);
-    setState(() => _n = n);
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    _prefs!.save(n, 0);
+  void _setPage(int p) {
+    if (p == _page) return;
+    setState(() => _page = p);
+    _prefs?.savePage(p);
   }
 
   void _setFont(double v) {
@@ -182,98 +204,157 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     _prefs!.setFontSize(_font);
   }
 
-  /// الآية اللي بتتقري دلوقتي في السورة المفتوحة (null لو مفيش)
-  AyahRef? get _current => rec.active && rec.surah?.number == _n ? rec.current : null;
+  void _toggleMode() {
+    HapticFeedback.selectionClick();
+    final next = _mode == MushafMode.pages ? MushafMode.scroll : MushafMode.pages;
+    _prefs!.setMode(next);
+    Analytics.action('mushaf', 'mode_${next.name}');
+    final old = _pager;
+    setState(() {
+      _mode = next;
+      _center = _page;
+      _pager = PageController(initialPage: _page - 1);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// يروح لصفحة: للجنب بالتقليب، ولتحت لو الصفحة مش متبنية بنبني القائمة حواليها
+  void _goTo(int p, {bool animate = true}) {
+    p = p.clamp(1, Mushaf.pageCount);
+    if (_mode == MushafMode.pages) {
+      if (!_pager.hasClients) return;
+      _jumping = true;
+      if (animate && (p - _page).abs() == 1) {
+        _pager
+            .animateToPage(p - 1, duration: const Duration(milliseconds: 300), curve: Curves.easeOut)
+            .whenComplete(() => _jumping = false);
+      } else {
+        _pager.jumpToPage(p - 1);
+        _jumping = false;
+      }
+      return;
+    }
+    final ctx = _pageKeys[p]?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx, duration: animate ? const Duration(milliseconds: 300) : Duration.zero);
+    } else {
+      setState(() => _center = p);
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    }
+    _setPage(p);
+  }
+
+  /// الآية اللي بتتقري دلوقتي (null لو مفيش تلاوة)
+  AyahRef? get _current => rec.active ? rec.current : null;
+
+  int? _pageOfCurrent() {
+    final m = _m, cur = _current;
+    if (m == null || cur == null) return null;
+    return m.pageOf(cur.surah, cur.bismillah ? 1 : cur.ayah);
+  }
+
+  /// المستخدم قلّب بنفسه لصفحة غير اللي بتتقري: نسيبه يقرا براحته
+  void _userMoved(int p) {
+    final at = _pageOfCurrent();
+    if (at != null && at != p) _follow = false;
+  }
 
   void _onRecitation() {
     if (!mounted) return;
-    final s = rec.surah;
-    // التلاوة شغالة في السورة المفتوحة: الشاشة تمشي معاها
-    if (rec.active && s?.number == _n) _follow = true;
-    // السورة خلصت والقارئ كمّل في اللي بعدها: المصحف يقلب معاه
-    if (_follow && rec.active && s != null && s.number != _n) {
-      _go(s.number);
-      _shown = null;
-    }
     if (!rec.active) _follow = false;
+    // التلاوة وصلت للصفحة اللي قدّامك (مثلًا اتشغّلت من تبويب الاستماع): نتابعها
+    if (_pageOfCurrent() == _page) _follow = true;
     final cur = _current;
     if (cur != _shown) {
       _shown = cur;
-      if (_follow && cur != null) WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToCurrent());
+      if (_follow && cur != null) WidgetsBinding.instance.addPostFrameCallback((_) => _followCurrent());
     }
     setState(() {});
   }
 
-  bool _scrollToCurrent({bool animate = true}) {
-    final cur = _current;
-    if (cur == null) return false;
-    final key = cur.bismillah ? _bismillahKey : (cur.ayah - 1 < _anchors.length ? _anchors[cur.ayah - 1] : null);
-    final ctx = key?.currentContext;
-    if (ctx == null) return false;
-    Scrollable.ensureVisible(
-      ctx,
-      alignment: 0.3,
-      duration: animate ? const Duration(milliseconds: 350) : Duration.zero,
-      curve: Curves.easeOut,
-    );
-    return true;
+  void _followCurrent({bool animate = true}) {
+    final p = _pageOfCurrent();
+    if (!mounted || !_follow || p == null) return;
+    if (p != _page || _mode == MushafMode.scroll && _pageKeys[p]?.currentContext == null) _goTo(p, animate: animate);
+    // بعد ما الصفحة تتبني، الشاشة تنزل للآية نفسها
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _currentKey.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(ctx,
+          alignment: 0.3, duration: animate ? const Duration(milliseconds: 350) : Duration.zero, curve: Curves.easeOut);
+    });
   }
 
-  /// يشغّل السورة المفتوحة من الآية دي (رقم الآية من 1، و0 = من الأول)
-  void _playFrom(Surah surah, int ayah) {
+  /// يشغّل السورة من الآية دي. من أول السورة بتبدأ بالبسملة لو ليها بسملة
+  void _playFrom(int surah, int ayah) {
+    final s = SurahIndex.byNumber(surah);
+    if (s == null) return;
     HapticFeedback.selectionClick();
-    final index = ayah <= 0 ? 0 : ayah - 1 + (surah.bismillahBefore ? 1 : 0);
+    final index = ayah <= 1 ? 0 : ayah - 1 + (s.bismillahBefore ? 1 : 0);
     _follow = true;
     Analytics.action('mushaf', 'play');
-    rec.playSurah(surah, index: index);
+    rec.playSurah(s, index: index);
   }
 
-  void _togglePlay(Surah surah) {
-    if (rec.active && rec.surah?.number == _n) {
+  void _togglePlay() {
+    if (rec.active) {
       _follow = true;
       rec.togglePause();
-    } else {
-      _playFrom(surah, 0);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followCurrent());
+      return;
     }
+    final first = _m?.page(_page).first;
+    if (first != null) _playFrom(first.surah, first.ayah);
   }
 
-  void _prepare(Surah surah, int count) {
-    if (_anchors.length == count && _taps.length == count) return;
-    for (final t in _taps) {
-      t.dispose();
-    }
-    _anchors = List.generate(count, (_) => GlobalKey());
-    _taps = List.generate(count, (i) => TapGestureRecognizer()..onTap = () => _playFrom(surah, i + 1));
-  }
+  TapGestureRecognizer _tap(int surah, int ayah) =>
+      _taps.putIfAbsent(surah * 1000 + ayah, () => TapGestureRecognizer()..onTap = () => _playFrom(surah, ayah));
 
-  @override
-  void dispose() {
-    rec.removeListener(_onRecitation);
-    _prefs?.save(_n, _fraction);
-    for (final t in _taps) {
-      t.dispose();
+  /// في وضع «لتحت»: بعد ما التمرير يقف بنسجّل الصفحة اللي فوق في الشاشة
+  bool _onScrollEnd(ScrollEndNotification n) {
+    final viewport = n.context?.findRenderObject() as RenderBox?;
+    if (viewport == null || !viewport.attached) return false;
+    final top = viewport.localToGlobal(Offset.zero).dy + 80;
+    int? best;
+    var bestY = double.negativeInfinity;
+    _pageKeys.forEach((p, k) {
+      final r = k.currentContext?.findRenderObject() as RenderBox?;
+      if (r == null || !r.attached) return;
+      final y = r.localToGlobal(Offset.zero).dy;
+      if (y <= top && y > bestY) {
+        bestY = y;
+        best = p;
+      }
+    });
+    if (best != null) {
+      if (n.dragDetails != null) _userMoved(best!);
+      _setPage(best!);
     }
-    _scroll.dispose();
-    super.dispose();
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    final mushaf = Mushaf.load();
-    final surah = SurahIndex.byNumber(_n);
-    final text = Theme.of(context).colorScheme.onSurface;
-    final here = rec.active && rec.surah?.number == _n;
-    final playing = here && rec.isPlaying;
+    final m = _m;
+    final playing = rec.active && rec.isPlaying;
+    final first = m == null ? null : SurahIndex.byNumber(m.page(_page).first.surah);
     return Scaffold(
       appBar: AppBar(
-        title: Text(surah?.name ?? ''),
+        title: Text(first?.name ?? '', key: const ValueKey('mushaf_title')),
         actions: [
           IconButton(
             key: const ValueKey('mushaf_play'),
             tooltip: S.t(playing ? 'quran_pause' : 'mushaf_play'),
             icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
                 color: AppColors.gold),
-            onPressed: surah == null ? null : () => _togglePlay(surah),
+            onPressed: m == null ? null : _togglePlay,
+          ),
+          IconButton(
+            key: const ValueKey('mushaf_mode'),
+            tooltip: S.t(_mode == MushafMode.pages ? 'mushaf_mode_scroll' : 'mushaf_mode_pages'),
+            icon: Icon(_mode == MushafMode.pages ? Icons.swap_vert_rounded : Icons.swap_horiz_rounded),
+            onPressed: _prefs == null ? null : _toggleMode,
           ),
           IconButton(
             key: const ValueKey('mushaf_smaller'),
@@ -289,96 +370,154 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: here ? const NowPlayingBar() : null,
-      body: FutureBuilder<Mushaf>(
-        future: mushaf,
-        builder: (context, snap) {
-          final m = snap.data;
-          if (m == null || surah == null) return const Center(child: CircularProgressIndicator());
-          final ayat = m.ayat(_n);
-          _prepare(surah, ayat.length);
-          final cur = _current;
-          final quran = TextStyle(fontFamily: quranFont, fontSize: _font, height: 2.0, color: text);
-          final mark = quran.copyWith(color: AppColors.gold);
-          final lit = AppColors.gold.withValues(alpha: 0.28);
-          return Scrollbar(
-            controller: _scroll,
-            child: SingleChildScrollView(
-              key: const ValueKey('mushaf_scroll'),
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.gold, width: 1.2),
-                    color: AppColors.green.withValues(alpha: 0.08),
-                  ),
-                  child: Text(S.t('mushaf_surah_title').replaceAll('{name}', surah.nameAr),
-                      key: const ValueKey('mushaf_header'),
+      bottomNavigationBar: rec.active ? const NowPlayingBar() : null,
+      body: m == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(children: [
+              if (!rec.active)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                  child: Text(S.t('mushaf_tap_hint'),
+                      key: const ValueKey('mushaf_tap_hint'),
                       textAlign: TextAlign.center,
-                      style: quran.copyWith(fontSize: _font * 0.9)),
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
                 ),
-                if (surah.bismillahBefore)
-                  Padding(
-                    key: _bismillahKey,
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(m.bismillah,
-                        key: const ValueKey('mushaf_bismillah'),
-                        textAlign: TextAlign.center,
-                        style: cur?.bismillah == true ? quran.copyWith(backgroundColor: lit) : quran),
-                  ),
-                if (!here)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(S.t('mushaf_tap_hint'),
-                        key: const ValueKey('mushaf_tap_hint'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-                  ),
-                const SizedBox(height: 8),
-                Text.rich(
-                  TextSpan(children: [
-                    for (var i = 0; i < ayat.length; i++) ...[
-                      WidgetSpan(child: SizedBox(key: _anchors[i], width: 0, height: _font)),
-                      TextSpan(
-                        text: ayat[i],
-                        style: cur != null && !cur.bismillah && cur.ayah == i + 1
-                            ? quran.copyWith(backgroundColor: lit)
-                            : quran,
-                        recognizer: _taps[i],
-                      ),
-                      TextSpan(text: ' ۝${arabicDigits(i + 1)} ', style: mark, recognizer: _taps[i]),
-                    ],
-                  ]),
-                  key: const ValueKey('mushaf_text'),
-                  textAlign: TextAlign.justify,
-                  textDirection: TextDirection.rtl,
-                ),
-                const SizedBox(height: 20),
-                Row(children: [
-                  if (_n > 1)
-                    TextButton.icon(
-                      key: const ValueKey('mushaf_prev'),
-                      onPressed: () => _go(_n - 1),
-                      icon: const Icon(Icons.chevron_right_rounded),
-                      label: Text(SurahIndex.byNumber(_n - 1)!.name),
-                    ),
-                  const Spacer(),
-                  if (_n < SurahIndex.count)
-                    TextButton.icon(
-                      key: const ValueKey('mushaf_next'),
-                      onPressed: () => _go(_n + 1),
-                      icon: const Icon(Icons.chevron_left_rounded),
-                      label: Text(SurahIndex.byNumber(_n + 1)!.name),
-                    ),
-                ]),
-              ]),
-            ),
-          );
+              Expanded(child: _mode == MushafMode.pages ? _pagesView(m) : _scrollView(m)),
+            ]),
+    );
+  }
+
+  Widget _pagesView(Mushaf m) => PageView.builder(
+        key: const ValueKey('mushaf_pager'),
+        controller: _pager,
+        itemCount: Mushaf.pageCount,
+        onPageChanged: (i) {
+          if (!_jumping) _userMoved(i + 1);
+          _setPage(i + 1);
         },
-      ),
+        itemBuilder: (context, i) => SingleChildScrollView(
+          key: PageStorageKey('mushaf_page_scroll_${i + 1}'),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+          child: _buildPage(m, i + 1),
+        ),
+      );
+
+  Widget _scrollView(Mushaf m) => NotificationListener<ScrollEndNotification>(
+        onNotification: _onScrollEnd,
+        child: Scrollbar(
+          controller: _scroll,
+          child: CustomScrollView(
+            key: const ValueKey('mushaf_scroll'),
+            controller: _scroll,
+            center: _centerKey,
+            slivers: [
+              // الصفحات اللي قبل صفحة البداية بتتبني لفوق
+              SliverList.builder(
+                itemCount: _center - 1,
+                itemBuilder: (context, i) => _scrollPage(m, _center - 1 - i),
+              ),
+              SliverList.builder(
+                key: _centerKey,
+                itemCount: Mushaf.pageCount - _center + 1,
+                itemBuilder: (context, i) => _scrollPage(m, _center + i),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _scrollPage(Mushaf m, int p) => Padding(
+        key: _pageKeys.putIfAbsent(p, GlobalKey.new),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _buildPage(m, p),
+          const Divider(height: 28, color: AppColors.gold, thickness: 0.6),
+        ]),
+      );
+
+  /// صفحة واحدة: فوق اسم السورة والجزء، وبعدين الآيات، وتحت رقم الصفحة.
+  /// لو سورة بتبدأ في الصفحة بيظهر اسمها في إطار والبسملة (ماعدا الفاتحة والتوبة).
+  Widget _buildPage(Mushaf m, int p) {
+    final text = Theme.of(context).colorScheme.onSurface;
+    final quran = TextStyle(fontFamily: quranFont, fontSize: _font, height: 2.0, color: text);
+    final mark = quran.copyWith(color: AppColors.gold);
+    final lit = AppColors.gold.withValues(alpha: 0.28);
+    const meta = TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w700);
+    final cur = _current;
+    final ayat = m.page(p);
+
+    // آيات الصفحة متقسّمة على السور اللي فيها
+    final parts = <List<PageAyah>>[];
+    for (final a in ayat) {
+      if (parts.isEmpty || parts.last.first.surah != a.surah) parts.add([]);
+      parts.last.add(a);
+    }
+    bool isCurrent(PageAyah a) => cur != null && !cur.bismillah && cur.surah == a.surah && cur.ayah == a.ayah;
+
+    final children = <Widget>[
+      Row(children: [
+        Expanded(child: Text(SurahIndex.byNumber(ayat.first.surah)?.name ?? '', style: meta)),
+        Text('${S.t('mushaf_juz')} ${arabicDigits(m.juzOfPage(p))}', style: meta),
+      ]),
+    ];
+    for (final part in parts) {
+      final surah = SurahIndex.byNumber(part.first.surah)!;
+      if (part.first.ayah == 1) {
+        children.add(Container(
+          key: ValueKey('mushaf_header_${surah.number}'),
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.gold, width: 1.2),
+            color: AppColors.green.withValues(alpha: 0.08),
+          ),
+          child: Text(S.t('mushaf_surah_title').replaceAll('{name}', surah.nameAr),
+              textAlign: TextAlign.center, style: quran.copyWith(fontSize: _font * 0.9)),
+        ));
+        if (surah.bismillahBefore) {
+          final on = cur != null && cur.bismillah && cur.surah == surah.number;
+          children.add(Padding(
+            key: on ? _currentKey : null,
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(m.bismillah,
+                key: ValueKey('mushaf_bismillah_${surah.number}'),
+                textAlign: TextAlign.center,
+                style: on ? quran.copyWith(backgroundColor: lit) : quran),
+          ));
+        }
+      }
+      children.add(Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text.rich(
+          TextSpan(children: [
+            for (final a in part) ...[
+              if (isCurrent(a)) WidgetSpan(child: SizedBox(key: _currentKey, width: 0, height: _font)),
+              TextSpan(
+                text: a.text,
+                style: isCurrent(a) ? quran.copyWith(backgroundColor: lit) : quran,
+                recognizer: _tap(a.surah, a.ayah),
+              ),
+              TextSpan(text: ' ۝${arabicDigits(a.ayah)} ', style: mark, recognizer: _tap(a.surah, a.ayah)),
+            ],
+          ]),
+          key: ValueKey('mushaf_text_${p}_${surah.number}'),
+          textAlign: TextAlign.justify,
+          textDirection: TextDirection.rtl,
+        ),
+      ));
+    }
+    children.add(Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(arabicDigits(p),
+          key: ValueKey('mushaf_page_no_$p'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+    ));
+    return Column(
+      key: ValueKey('mushaf_page_$p'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     );
   }
 }

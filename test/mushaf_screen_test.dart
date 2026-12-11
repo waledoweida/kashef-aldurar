@@ -7,6 +7,7 @@ import 'package:kashef_aldurar/quran/quran_screen.dart';
 import 'package:kashef_aldurar/quran/recitation.dart';
 import 'package:kashef_aldurar/quran/recitation_downloads.dart';
 import 'package:kashef_aldurar/quran/surahs.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_test.dart' show pumpApp, openFeature;
 import 'mushaf_test.dart' show loadRealMushaf;
@@ -22,96 +23,159 @@ Future<void> openMushaf(WidgetTester tester, {Map<String, Object> prefs = const 
   expect(find.byType(MushafScreen), findsOneWidget);
 }
 
-/// الجزء اللي متلوّن (الآية اللي بتتقري) من نص السورة
-List<String> litSpans(WidgetTester tester) {
-  final rich = tester.widget<Text>(find.byKey(const ValueKey('mushaf_text'))).textSpan! as TextSpan;
+Future<void> openSurah(WidgetTester tester, int n) async {
+  final tile = find.byKey(ValueKey('mushaf_surah_$n'));
+  await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).last);
+  await tester.tap(tile);
+  await tester.pumpAndSettle();
+  expect(find.byType(MushafReaderScreen), findsOneWidget);
+}
+
+/// الجزء اللي متلوّن (الآية اللي بتتقري) من نص السورة في الصفحة
+List<String> litSpans(WidgetTester tester, int page, int surah) {
+  final rich = tester.widget<Text>(find.byKey(ValueKey('mushaf_text_${page}_$surah'))).textSpan! as TextSpan;
   return [
     for (final c in rich.children!)
       if (c is TextSpan && c.style?.backgroundColor != null) c.text!,
   ];
 }
 
+Finder pageNo(int p) => find.byKey(ValueKey('mushaf_page_no_$p'));
+
+/// يقلّب للصفحة اللي بعدها: بالعربي الصفحة الجاية على الشمال فبنسحب لليمين، وبالإنجليزي العكس
+Future<void> nextPage(WidgetTester tester) async {
+  final pager = find.byKey(const ValueKey('mushaf_pager'));
+  final rtl = Directionality.of(tester.element(pager)) == TextDirection.rtl;
+  await tester.fling(pager, Offset(rtl ? 200 : -200, 0), 1000);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => Recitation.instance.resetForTest());
   tearDown(() => Recitation.instance.resetForTest());
 
-  testWidgets('فهرس السور، وفتح سورة فيها البسملة، وتكبير الخط', (tester) async {
+  testWidgets('فهرس السور بيفتح على صفحة السورة، وبيفتكر الصفحة', (tester) async {
     await openMushaf(tester);
     expect(find.byKey(const ValueKey('mushaf_continue')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('mushaf_surah_2')));
-    await tester.pumpAndSettle();
-    expect(find.byType(SurahReaderScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('mushaf_bismillah')), findsOneWidget);
-    expect(find.byKey(const ValueKey('mushaf_text')), findsOneWidget);
+    await openSurah(tester, 2);
+    expect(find.byKey(const ValueKey('mushaf_header_2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_bismillah_2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_text_2_2')), findsOneWidget);
+    expect(pageNo(2), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('mushaf_bigger')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
-    // بيفتكر آخر سورة
     expect(find.byKey(const ValueKey('mushaf_continue')), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('mushaf_page'), 2);
   });
 
-  testWidgets('الفاتحة مفيهاش بسملة زيادة، والتوبة مفيهاش بسملة', (tester) async {
+  testWidgets('التقليب للجنب: من الفاتحة للصفحة اللي بعدها', (tester) async {
     await openMushaf(tester);
-    await tester.tap(find.byKey(const ValueKey('mushaf_surah_1')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mushaf_bismillah')), findsNothing);
-    final next = find.byKey(const ValueKey('mushaf_next'));
-    await tester.scrollUntilVisible(next, 300, scrollable: find.byType(Scrollable).last);
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mushaf_bismillah')), findsOneWidget);
+    await openSurah(tester, 1);
+    expect(pageNo(1), findsOneWidget);
+    // الفاتحة مفيهاش بسملة زيادة
+    expect(find.byKey(const ValueKey('mushaf_bismillah_1')), findsNothing);
+    await nextPage(tester);
+    expect(pageNo(2), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_bismillah_2')), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('mushaf_page'), 2);
   });
 
-  testWidgets('سورة التوبة من غير بسملة', (tester) async {
+  testWidgets('اللي كان محفوظ له آخر سورة بس بيكمّل من أول صفحتها، والتوبة من غير بسملة', (tester) async {
     await openMushaf(tester, prefs: {'mushaf_last': 9});
     await tester.tap(find.byKey(const ValueKey('mushaf_continue')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mushaf_bismillah')), findsNothing);
+    final page = loadRealMushaf().pageOf(9, 1);
+    expect(pageNo(page), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_header_9')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_bismillah_9')), findsNothing);
   });
 
-  testWidgets('الوضع الليلي وتكبير الخط 1.2', (tester) async {
+  testWidgets('التقليب لتحت: بيفتح على نفس الصفحة وبيفتكر الاختيار', (tester) async {
+    await openMushaf(tester);
+    await openSurah(tester, 36);
+    final page = loadRealMushaf().pageOf(36, 1);
+    await tester.tap(find.byKey(const ValueKey('mushaf_mode')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mushaf_scroll')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_pager')), findsNothing);
+    expect(find.byKey(const ValueKey('mushaf_header_36')), findsOneWidget);
+    // نسحب لتحت لحد الصفحة اللي بعدها
+    await tester.scrollUntilVisible(pageNo(page + 1), 400, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('mushaf_mode'), 'scroll');
+    // نرجع ونفتح تاني: لسه لتحت
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await openSurah(tester, 67);
+    expect(find.byKey(const ValueKey('mushaf_scroll')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_header_67')), findsOneWidget);
+  });
+
+  testWidgets('الوضع الليلي وتكبير الخط 1.2 في الوضعين', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     tester.platformDispatcher.textScaleFactorTestValue = 1.2;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await openMushaf(tester);
-    await tester.tap(find.byKey(const ValueKey('mushaf_surah_1')));
+    await openSurah(tester, 1);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('mushaf_mode')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('الآية اللي بتتقري بتتلوّن، والبسملة كمان', (tester) async {
+  testWidgets('الآية اللي بتتقري بتتلوّن، والصفحة بتقلب مع القارئ', (tester) async {
     await openMushaf(tester);
-    await tester.tap(find.byKey(const ValueKey('mushaf_surah_1')));
-    await tester.pumpAndSettle();
-    expect(litSpans(tester), isEmpty);
+    await openSurah(tester, 1);
+    expect(litSpans(tester, 1, 1), isEmpty);
     expect(find.byKey(const ValueKey('mushaf_tap_hint')), findsOneWidget);
     // الفاتحة مفيهاش بسملة قبلها: العنصر 2 = الآية 3
     Recitation.instance.debugPlaying(SurahIndex.byNumber(1)!, 2);
     await tester.pumpAndSettle();
-    final ayat = loadRealMushaf().ayat(1);
-    expect(litSpans(tester), [ayat[2]]);
+    final m = loadRealMushaf();
+    expect(litSpans(tester, 1, 1), [m.ayat(1)[2]]);
     expect(find.byType(NowPlayingBar), findsOneWidget);
     expect(find.byKey(const ValueKey('mushaf_tap_hint')), findsNothing);
     // القارئ كمّل للبقرة: المصحف بيقلب معاه، والبسملة هي اللي متلوّنة
     Recitation.instance.debugPlaying(SurahIndex.byNumber(2)!, 0);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('mushaf_header')), findsOneWidget);
-    final bism = tester.widget<Text>(find.byKey(const ValueKey('mushaf_bismillah')));
+    expect(pageNo(2), findsOneWidget);
+    final bism = tester.widget<Text>(find.byKey(const ValueKey('mushaf_bismillah_2')));
     expect(bism.style?.backgroundColor, isNotNull);
-    expect(litSpans(tester), isEmpty);
-    // وبعدها الآية الأولى
+    expect(litSpans(tester, 2, 2), isEmpty);
     Recitation.instance.debugPlaying(SurahIndex.byNumber(2)!, 1);
     await tester.pumpAndSettle();
-    expect(litSpans(tester), [loadRealMushaf().ayat(2)[0]]);
+    expect(litSpans(tester, 2, 2), [m.ayat(2)[0]]);
+    // الآية 6 من البقرة في الصفحة 3 (العنصر 6 لأن البسملة الأول)
+    Recitation.instance.debugPlaying(SurahIndex.byNumber(2)!, 6);
+    await tester.pumpAndSettle();
+    expect(pageNo(m.pageOf(2, 6)), findsOneWidget);
+    expect(litSpans(tester, m.pageOf(2, 6), 2), [m.ayat(2)[5]]);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('زرار التشغيل في المصحف من غير صوت بيظهر رسالة بدل ما يقع', (tester) async {
+  testWidgets('لو قلّبت بنفسك لمكان تاني المصحف مايرجعكش للقارئ', (tester) async {
     await openMushaf(tester);
-    await tester.tap(find.byKey(const ValueKey('mushaf_surah_1')));
+    await openSurah(tester, 1);
+    Recitation.instance.debugPlaying(SurahIndex.byNumber(1)!, 0);
     await tester.pumpAndSettle();
+    await nextPage(tester);
+    await nextPage(tester);
+    expect(pageNo(3), findsOneWidget);
+    Recitation.instance.debugPlaying(SurahIndex.byNumber(1)!, 1);
+    await tester.pumpAndSettle();
+    expect(pageNo(3), findsOneWidget);
+  });
+
+  testWidgets('زرار التشغيل بيبدأ من أول الصفحة ومن غير صوت مايقعش', (tester) async {
+    await openMushaf(tester);
+    await openSurah(tester, 1);
     await tester.tap(find.byKey(const ValueKey('mushaf_play')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(Recitation.instance.surah?.number, 1);
