@@ -34,6 +34,16 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
 
+      # مفتاح debug ثابت للنسخ التجريبية طول ما مفتاح الرفع مش في Secrets.
+      # من غيره كل بناء بيعمل مفتاح جديد، فالنسخة الجديدة ماتتثبتش فوق القديمة
+      # والموبايل يقول «الحزمة غير صالحة». المفتاح متخزّن في cache بتاع Actions، مش في المستودع،
+      # وبيتشارك بين نسخ نفس الفرع (dev مع dev) وبيقرا من main لو موجود هناك.
+      - name: Stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       # مفتاح الرفع بتاع جوجل بلاي من GitHub Secrets (مش متخزّن في المستودع أبدًا)
       - name: Upload key
         env:
@@ -97,6 +107,11 @@ jobs:
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/kashef-aldurar-$V-b$BUILD_NUMBER-arm64.apk
           cp build/app/outputs/bundle/release/app-release.aab out/kashef-aldurar-$V-b$BUILD_NUMBER.aab
           ls -la out
+          # بصمة مفتاح التوقيع: لو اتغيّرت بين نسختين، الجديدة مش هتتثبت فوق القديمة
+          if [ -f ~/.android/debug.keystore ] && [ -z "$KASHEF_KEYSTORE_PATH" ]; then
+            fp=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+            echo "::notice title=signing::debug key SHA256 $fp"
+          fi
 
       - name: Check target SDK (Google Play)
         run: |
