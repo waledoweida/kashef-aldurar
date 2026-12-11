@@ -6,10 +6,18 @@ import 'package:kashef_aldurar/l10n/strings.dart';
 import 'content_test.dart' show sampleBook, sampleAdhkar;
 import 'home_test.dart' show pumpApp, openFeature;
 
+// كتب فاضية للاختبار: الملفات الحقيقية بقت فيها محتوى، وحالة «مفيش محتوى» لسه لازم تتغطى
+const emptyBook = '{"source": "", "sections": []}';
+const emptyAdhkar = '{"source": "", "morning": [], "evening": []}';
+
 void main() {
   tearDown(ContentRepo.clearCache);
 
   testWidgets('من غير محتوى: رسالة واضحة بدل نص من الذاكرة', (tester) async {
+    // الملفات الحقيقية بقى فيها محتوى، فبنحط كتب فاضية في الكاش عشان نختبر حالة «مفيش محتوى» نفسها
+    for (final id in ['morning', 'hisn', 'nawawi']) {
+      ContentRepo.put(ContentRepo.parse(id, id == 'morning' ? emptyAdhkar : emptyBook));
+    }
     await pumpApp(tester);
     for (final id in ['morning', 'hisn', 'nawawi']) {
       await openFeature(tester, id);
