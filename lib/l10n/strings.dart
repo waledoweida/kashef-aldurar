@@ -87,6 +87,12 @@ class S {
     'radio_play': {'ar': 'تشغيل', 'en': 'Play'},
     'radio_stop': {'ar': 'إيقاف', 'en': 'Stop'},
     'radio_loading': {'ar': 'بيوصل للإذاعة…', 'en': 'Connecting…'},
+    'radio_brand': {'ar': 'إذاعة\nالقرآن الكريم', 'en': 'إذاعة\nالقرآن الكريم'},
+    'radio_tap_to_listen': {'ar': 'دوس تشغيل وتسمع البث على طول', 'en': 'Tap play to listen live'},
+    'radio_background_hint': {
+      'ar': 'شغالة. تقدر تقفل الشاشة أو تخرج من التطبيق وهتكمّل، والتحكم من الإشعار',
+      'en': 'Playing. You can lock the screen or leave the app and it keeps going. Control it from the notification'
+    },
     'radio_not_set': {'ar': 'رابط الإذاعة لسه ما اتحطش', 'en': 'Radio link is not set yet'},
       'f_prayer': {'ar': 'مواقيت الصلاة', 'en': 'Prayer Times'},
     'f_prayer_sub': {'ar': 'الأذان والعدّ التنازلي', 'en': 'Adhan and countdown'},
@@ -347,6 +353,10 @@ class S {
     'mushaf_surah_title': {'ar': 'سورة {name}', 'en': 'Surah {name}'},
     'mushaf_smaller': {'ar': 'صغّر الخط', 'en': 'Smaller text'},
     'mushaf_bigger': {'ar': 'كبّر الخط', 'en': 'Larger text'},
+    'mushaf_page': {'ar': 'صفحة', 'en': 'Page'},
+    'mushaf_juz': {'ar': 'الجزء', 'en': 'Juz'},
+    'mushaf_mode_pages': {'ar': 'قلّب الصفحات للجنب', 'en': 'Turn pages sideways'},
+    'mushaf_mode_scroll': {'ar': 'قلّب الصفحات لتحت', 'en': 'Scroll pages down'},
     'mushaf_error': {'ar': 'ملف المصحف فيه مشكلة، ابعتلنا عشان نصلحه', 'en': 'The Mushaf file has a problem. Please report it so we can fix it'},
     'mushaf_source': {
       'ar': 'نص المصحف من مشروع تنزيل (tanzil.net) بالرسم العثماني، من غير أي تعديل',

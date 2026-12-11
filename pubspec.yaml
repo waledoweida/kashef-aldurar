@@ -43,6 +43,7 @@ flutter:
   assets:
     - assets/data/surahs.json
     - assets/data/quran-uthmani.txt
+    - assets/data/pages.json
     - assets/data/adhkar.json
     - assets/data/hisn.json
     - assets/data/nawawi.json
