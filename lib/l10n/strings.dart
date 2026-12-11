@@ -141,6 +141,89 @@ class S {
       'en': 'Zakat is due when wealth reaches the nisab and a full lunar year passes on it. This is a guide; for debts, shares or special cases, ask a scholar.'
     },
     'inheritance_title': {'ar': 'حاسبة المواريث', 'en': 'Inheritance calculator'},
+    'inheritance_sub': {'ar': 'الفروض والتعصيب والعول والرد', 'en': 'Shares, residue, awl and radd'},
+    'inh_disclaimer': {
+      'ar': 'الحاسبة للاسترشاد وبتغطي الورثة المشهورين بس. قبل ما تقسم تركة فعلًا اعرض المسألة على مختص في المواريث، خصوصًا لو فيه وصية أو دين أو ذوي أرحام.',
+      'en': 'This is a guide and covers the common heirs only. Before dividing a real estate, show the case to an inheritance specialist, especially if there is a will, a debt or distant relatives.'
+    },
+    'inh_estate': {'ar': 'التركة (اختياري)', 'en': 'Estate (optional)'},
+    'inh_estate_hint': {
+      'ar': 'بعد تجهيز الميت وسداد ديونه وتنفيذ وصيته في حدود التلت',
+      'en': 'After funeral costs, debts, and any will up to one third'
+    },
+    'inh_group_spouse': {'ar': 'الزوج أو الزوجة', 'en': 'Spouse'},
+    'inh_group_parents': {'ar': 'الأب والأم والأجداد', 'en': 'Parents and grandparents'},
+    'inh_group_children': {'ar': 'الأولاد وأولاد الابن', 'en': 'Children and son\'s children'},
+    'inh_group_siblings': {'ar': 'الإخوة والأخوات', 'en': 'Brothers and sisters'},
+    'inh_more': {'ar': 'زوّد', 'en': 'Add'},
+    'inh_less': {'ar': 'قلّل', 'en': 'Remove'},
+    'heir_husband': {'ar': 'زوج', 'en': 'Husband'},
+    'heir_wife': {'ar': 'زوجة', 'en': 'Wife'},
+    'heir_father': {'ar': 'أب', 'en': 'Father'},
+    'heir_mother': {'ar': 'أم', 'en': 'Mother'},
+    'heir_grandfather': {'ar': 'جد (أبو الأب)', 'en': 'Paternal grandfather'},
+    'heir_paternalGrandmother': {'ar': 'جدة (أم الأب)', 'en': 'Paternal grandmother'},
+    'heir_maternalGrandmother': {'ar': 'جدة (أم الأم)', 'en': 'Maternal grandmother'},
+    'heir_son': {'ar': 'ابن', 'en': 'Son'},
+    'heir_daughter': {'ar': 'بنت', 'en': 'Daughter'},
+    'heir_sonsSon': {'ar': 'ابن ابن', 'en': 'Son\'s son'},
+    'heir_sonsDaughter': {'ar': 'بنت ابن', 'en': 'Son\'s daughter'},
+    'heir_fullBrother': {'ar': 'أخ شقيق', 'en': 'Full brother'},
+    'heir_fullSister': {'ar': 'أخت شقيقة', 'en': 'Full sister'},
+    'heir_paternalBrother': {'ar': 'أخ لأب', 'en': 'Paternal half-brother'},
+    'heir_paternalSister': {'ar': 'أخت لأب', 'en': 'Paternal half-sister'},
+    'heir_maternalSibling': {'ar': 'أخ أو أخت لأم', 'en': 'Maternal half-sibling'},
+    'inh_result': {'ar': 'نصيب كل وارث', 'en': 'Each heir\'s share'},
+    'inh_each': {'ar': 'لكل واحد', 'en': 'each'},
+    'inh_fixed': {'ar': 'فرض', 'en': 'Fixed share'},
+    'inh_residue': {'ar': 'تعصيب (الباقي)', 'en': 'Residue'},
+    'inh_fixed_and_residue': {'ar': 'فرض وتعصيب', 'en': 'Fixed share and residue'},
+    'inh_note_awl': {
+      'ar': 'الفروض زادت عن التركة، فاتقسمت بالنسبة (عَوْل).',
+      'en': 'The shares added up to more than the estate, so they were reduced in proportion (awl).'
+    },
+    'inh_note_radd': {
+      'ar': 'فضل باقي ومفيش عاصب، فرجع لأصحاب الفروض غير الزوجين (رَدّ).',
+      'en': 'A remainder was left with no residuary heir, so it went back to the sharers other than the spouse (radd).'
+    },
+    'inh_note_unassigned': {
+      'ar': 'فاضل جزء مالوش وارث من اللي في الحاسبة، بيروح لذوي الأرحام أو بيت المال',
+      'en': 'Part of the estate has no heir in this calculator. It goes to distant relatives or the public treasury'
+    },
+    'inh_no_share': {'ar': 'ورثة ماخدوش حاجة', 'en': 'Heirs who get nothing'},
+    'inh_block_bySon': {'ar': 'محجوب بالابن', 'en': 'Excluded by the son'},
+    'inh_block_byMaleDescendant': {'ar': 'محجوب بالابن أو ابن الابن', 'en': 'Excluded by a son or son\'s son'},
+    'inh_block_byFather': {'ar': 'محجوب بالأب', 'en': 'Excluded by the father'},
+    'inh_block_byGrandfather': {'ar': 'محجوب بالجد', 'en': 'Excluded by the grandfather'},
+    'inh_block_byMother': {'ar': 'محجوبة بالأم', 'en': 'Excluded by the mother'},
+    'inh_block_byDescendant': {'ar': 'محجوب بالفرع الوارث', 'en': 'Excluded by a descendant heir'},
+    'inh_block_byFullBrother': {'ar': 'محجوب بالأخ الشقيق', 'en': 'Excluded by the full brother'},
+    'inh_block_bySistersTwoThirds': {
+      'ar': 'الأخوات الشقيقات استكملوا التلتين',
+      'en': 'The full sisters already took two thirds'
+    },
+    'inh_block_byDaughtersTwoThirds': {'ar': 'البنات استكملوا التلتين', 'en': 'The daughters already took two thirds'},
+    'inh_block_bySisterWithDaughters': {
+      'ar': 'محجوب بالأخت الشقيقة لأنها عصبة مع البنات',
+      'en': 'Excluded by the full sister, who takes the residue with the daughters'
+    },
+    'inh_block_noResidue': {
+      'ar': 'عاصب ومافضلش باقي، أو فيه عاصب أقرب منه',
+      'en': 'A residuary heir with nothing left, or a closer residuary heir exists'
+    },
+    'inh_problem_none': {'ar': 'اختار الورثة الأول', 'en': 'Choose the heirs first'},
+    'inh_problem_invalid': {
+      'ar': 'الاختيار مش مظبوط: مينفعش زوج وزوجة مع بعض',
+      'en': 'This choice isn\'t valid: a husband and a wife can\'t both inherit'
+    },
+    'inh_problem_grandfatherWithSiblings': {
+      'ar': 'الجد مع الإخوة مسألة فيها خلاف مشهور بين العلماء، فمابنحسبهاش. اسأل مختص.',
+      'en': 'A grandfather with brothers and sisters is a case scholars differ on, so we don\'t calculate it. Ask a specialist.'
+    },
+    'inh_problem_musharraka': {
+      'ar': 'دي المسألة المشرّكة، وفيها خلاف مشهور بين العلماء، فمابنحسبهاش. اسأل مختص.',
+      'en': 'This is the shared case (al-mushtaraka), which scholars differ on, so we don\'t calculate it. Ask a specialist.'
+    },
 
     // المواقيت
     'p_fajr': {'ar': 'الفجر', 'en': 'Fajr'},

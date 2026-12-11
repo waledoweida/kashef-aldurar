@@ -5,10 +5,10 @@ import '../app_scope.dart';
 import '../l10n/strings.dart';
 import '../services/analytics.dart';
 import '../theme.dart';
+import 'inheritance_screen.dart';
 import 'zakat.dart';
 
-/// الحاسبة الشرعية: الزكاة دلوقتي، والمواريث «قريبًا» لحد ما يكون عندنا مسائل محلولة
-/// من مرجع نراجع عليها الحساب.
+/// الحاسبة الشرعية: زكاة المال، ومنها بنفتح حاسبة المواريث
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({super.key});
 
@@ -198,10 +198,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           const SizedBox(height: 16),
           Card(
             child: ListTile(
-              key: const ValueKey('inheritance_soon'),
+              key: const ValueKey('inheritance_open'),
               leading: const Icon(Icons.account_tree_rounded, color: AppColors.gold),
               title: Text(S.t('inheritance_title')),
-              subtitle: Text(S.t('coming_soon')),
+              subtitle: Text(S.t('inheritance_sub')),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Analytics.action('calculator', 'inheritance_open');
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InheritanceScreen()));
+              },
             ),
           ),
         ],

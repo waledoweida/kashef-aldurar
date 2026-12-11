@@ -53,8 +53,8 @@ void main() {
     await calc(tester);
     await seeResult(tester, 'zakat_result');
     expect(tester.widget<Text>(find.byKey(const ValueKey('zakat_amount'))).data, '10,000');
-    await seeResult(tester, 'inheritance_soon');
-    expect(find.text(S.t('coming_soon')), findsOneWidget);
+    await seeResult(tester, 'inheritance_open');
+    expect(find.text(S.t('inheritance_sub')), findsOneWidget);
   });
 
   testWidgets('أقل من النصاب: مفيش زكاة، ومن غير سعر: رسالة', (tester) async {
