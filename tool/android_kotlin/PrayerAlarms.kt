@@ -1,0 +1,172 @@
+package com.kashefaldurar.kashef_aldurar
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
+import android.widget.RemoteViews
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * منبّه الأذان والإشعار الثابت وويدجت المواقيت.
+ * بنجدول منبّه واحد بس (للصلاة الجاية)، ولما يرن بيجدول اللي بعدها. ده أخف على البطارية
+ * من 35 منبّه، وبيضمن إن أي تغيير في المكان أو الطريقة بيتطبق على طول.
+ */
+object PrayerAlarms {
+    const val KEY_DAYS = "pr_days"
+    const val KEY_NAMES = "pr_names"
+    const val KEY_PLACE = "pr_place"
+    const val KEY_TITLE = "pr_title"
+    const val KEY_ALERTS = "pr_alerts"
+    const val KEY_PINNED = "pr_pinned"
+    const val ACTION_FIRE = "com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"
+    private const val PINNED_ID = 7070
+    private const val ADHAN_ID = 7071
+    private val MAIN = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+
+    class Next(val key: String, val at: Long)
+
+    fun next(c: Context, after: Long = System.currentTimeMillis()): Next? {
+        val days = try { JSONArray(KashefNative.prefs(c).getString(KEY_DAYS, "[]")) } catch (_: Exception) { JSONArray() }
+        for (i in 0 until days.length()) {
+            val d = days.getJSONObject(i)
+            for (k in MAIN) {
+                val t = d.optLong(k, 0)
+                if (t > after) return Next(k, t)
+            }
+        }
+        return null
+    }
+
+    fun name(c: Context, key: String): String =
+        try { JSONObject(KashefNative.prefs(c).getString(KEY_NAMES, "{}")!!).optString(key, key) } catch (_: Exception) { key }
+
+    fun openApp(c: Context): PendingIntent {
+        val i = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun firePending(c: Context): PendingIntent =
+        PendingIntent.getBroadcast(c, 1, Intent(c, PrayerReceiver::class.java).setAction(ACTION_FIRE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** بيتنادى بعد أي تغيير، ومن المنبّه نفسه، وبعد إعادة التشغيل */
+    fun refresh(c: Context) {
+        val p = KashefNative.prefs(c)
+        val n = next(c)
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(firePending(c))
+        val needAlarm = (p.getBoolean(KEY_ALERTS, false) || p.getBoolean(KEY_PINNED, false)) && n != null
+        if (needAlarm && n != null) {
+            // من أندرويد 12 المنبّه الدقيق محتاج إذن؛ لو مش موجود بنستخدم العادي (ممكن يتأخر دقيقة أو اتنين)
+            val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at, firePending(c))
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.at, firePending(c))
+        }
+        updatePinned(c, n)
+        PrayerWidgetProvider.updateAll(c)
+    }
+
+    private fun updatePinned(c: Context, n: Next?) {
+        val nm = NotificationManagerCompat.from(c)
+        if (!KashefNative.prefs(c).getBoolean(KEY_PINNED, false) || n == null) {
+            nm.cancel(PINNED_ID)
+            return
+        }
+        val place = KashefNative.prefs(c).getString(KEY_PLACE, "") ?: ""
+        val time = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(n.at))
+        val b = NotificationCompat.Builder(c, KashefNative.CH_PINNED)
+            .setSmallIcon(R.drawable.ic_stat_kashef)
+            .setContentTitle("${name(c, n.key)} • $time")
+            .setContentText(place)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+            .setWhen(n.at)
+            // العدّ التنازلي بيعدّه أندرويد نفسه، فمش محتاجين نحدّث الإشعار كل دقيقة
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setContentIntent(openApp(c))
+        try {
+            nm.notify(PINNED_ID, b.build())
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun onFire(c: Context) {
+        val p = KashefNative.prefs(c)
+        // الصلاة اللي لسه داخلة: أقرب صلاة بعد (دلوقتي - دقيقتين)
+        val due = next(c, System.currentTimeMillis() - 120_000)
+        if (p.getBoolean(KEY_ALERTS, false) && due != null && due.at <= System.currentTimeMillis() + 60_000) {
+            val title = "${p.getString(KEY_TITLE, "")} ${name(c, due.key)}".trim()
+            KashefNative.show(c, KashefNative.CH_ADHAN, ADHAN_ID, title, p.getString(KEY_PLACE, "") ?: "")
+        }
+        refresh(c)
+    }
+}
+
+class PrayerReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, intent: Intent) {
+        KashefNative.createChannels(c)
+        if (intent.action == PrayerAlarms.ACTION_FIRE) PrayerAlarms.onFire(c) else PrayerAlarms.refresh(c)
+    }
+}
+
+class PrayerWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = updateAll(c)
+
+    companion object {
+        fun updateAll(c: Context) {
+            val m = AppWidgetManager.getInstance(c)
+            val ids = m.getAppWidgetIds(ComponentName(c, PrayerWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val n = PrayerAlarms.next(c)
+            val v = RemoteViews(c.packageName, R.layout.widget_prayer)
+            v.setTextViewText(R.id.wp_place, KashefNative.prefs(c).getString(PrayerAlarms.KEY_PLACE, "") ?: "")
+            if (n != null) {
+                v.setTextViewText(R.id.wp_name, PrayerAlarms.name(c, n.key))
+                v.setTextViewText(R.id.wp_time, SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(n.at)))
+                // الكرونومتر بيعدّ لوحده من غير تحديثات من التطبيق
+                v.setChronometer(R.id.wp_count, SystemClock.elapsedRealtime() + (n.at - System.currentTimeMillis()), null, true)
+                if (Build.VERSION.SDK_INT >= 24) v.setChronometerCountDown(R.id.wp_count, true)
+            }
+            v.setOnClickPendingIntent(R.id.wp_root, PrayerAlarms.openApp(c))
+            m.updateAppWidget(ids, v)
+        }
+    }
+}
+
+class TasbeehWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = updateAll(c)
+
+    companion object {
+        const val KEY_MINE = "tb_mine"
+        const val KEY_ALL = "tb_all"
+        const val KEY_LABEL = "tb_label"
+
+        fun updateAll(c: Context) {
+            val m = AppWidgetManager.getInstance(c)
+            val ids = m.getAppWidgetIds(ComponentName(c, TasbeehWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+            val p = KashefNative.prefs(c)
+            val v = RemoteViews(c.packageName, R.layout.widget_tasbeeh)
+            v.setTextViewText(R.id.wt_label, p.getString(KEY_LABEL, "") ?: "")
+            v.setTextViewText(R.id.wt_all, String.format(Locale.US, "%,d", p.getLong(KEY_ALL, 0)))
+            v.setTextViewText(R.id.wt_mine, String.format(Locale.US, "%,d", p.getLong(KEY_MINE, 0)))
+            v.setOnClickPendingIntent(R.id.wt_root, PrayerAlarms.openApp(c))
+            m.updateAppWidget(ids, v)
+        }
+    }
+}
