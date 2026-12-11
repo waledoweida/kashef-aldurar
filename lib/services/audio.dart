@@ -75,9 +75,11 @@ class KashefAudio extends BaseAudioHandler {
     if (source.startsWith('/')) {
       await _player.setFilePath(source);
     } else {
-      await _player.setUrl(source);
+      // البث لو ماردّش في 20 ثانية نعتبره واقف، بدل ما الشاشة تفضل بتحمّل على طول
+      await _player.setUrl(source).timeout(const Duration(seconds: 20));
     }
-    await _player.play();
+    // play() بترجع لما الصوت يقف، مش لما يبدأ، فمانستناهاش
+    unawaited(_player.play());
   }
 
   /// قائمة تشغيل متتابعة من غير فواصل (السورة = آية ورا آية). كل مصدر رابط أو مسار ملف على الموبايل.

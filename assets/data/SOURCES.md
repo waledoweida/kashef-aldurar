@@ -5,12 +5,12 @@
 | الملف | المحتوى | المصدر |
 |---|---|---|
 | `surahs.json` | أسماء السور الـ 114 (عربي وإنجليزي)، وعدد آياتها، ومكية ولا مدنية | [Tanzil.net](https://tanzil.net) — `quran-data.xml` (CC-BY)، متولّد بـ `tool/gen_surahs.py` من `third_party/tanzil/quran-data.xml` |
+| `quran-uthmani.txt` | نص المصحف بالرسم العثماني، آية في كل سطر بالترتيب (6236 آية) | [Tanzil.net](https://tanzil.net) — Tanzil Quran Text (Uthmani, Version 1.1)، رخصة CC-BY 3.0. الملف متنقول **زي ما هو بالبايت** من مستودع صاحب المشروع `waledoweida/Athkari` (`assets/quran/uthmani.txt`، اللي اتجاب من tanzil.net بـ `fetch-quran.yml`). شروط تنزيل: ممنوع تعديل النص، ولازم يفضل التنبيه اللي في أول الملف، ويتكتب المصدر ورابطه في التطبيق |
+| `../fonts/AmiriQuran-Regular.ttf` | خط المصحف | [Amiri Quran](https://github.com/aliftype/amiri) من Google Fonts، رخصة SIL OFL 1.1 (`assets/fonts/OFL.txt`). متنقول من نفس مستودع Athkari |
 | التلاوات (مش جوه التطبيق) | ملف mp3 لكل آية، 12 قارئ | [EveryAyah.com](https://everyayah.com) — `https://everyayah.com/data/<فولدر القارئ>/<SSSAAA>.mp3` |
 | `adhkar.json` | أذكار الصباح والمساء | **لسه فاضي.** مستني نسخة نصية (Word أو نص) من «حصن المسلم» لسعيد بن علي بن وهف القحطاني، من ناشر موثوق |
 | `hisn.json` | حصن المسلم | **لسه فاضي.** نفس المصدر اللي فوق. نسخة الـ PDF الرسمية (رئاسة الشؤون الدينية بالحرمين) نصها بيتلخبط وهو بيتنقل، فمش صالحة للنقل الحرفي |
 | `nawawi.json` | الأربعون النووية | **لسه فاضي.** مستني مصدر نصي (المقترح: sunnah.com/nawawi40) |
-| `fadail.json` | فضائل الأعمال | **لسه فاضي.** صاحب المشروع يحدد الكتاب |
-| `islam.json` | الدين الإسلامي (دروس) | **لسه فاضي.** صاحب المشروع يحدد الكتاب |
 
 ## إزاي يتملا ملف فاضي
 1. اكتب النص في ملف Markdown بالشكل اللي في `tool/gen_content.py`، منقول **بالحرف والتشكيل** من المصدر.

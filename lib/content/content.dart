@@ -125,8 +125,6 @@ class ContentRepo {
     'evening': 'adhkar',
     'hisn': 'hisn',
     'nawawi': 'nawawi',
-    'fadail': 'fadail',
-    'islam': 'islam',
   };
 
   static final _cache = <String, ContentBook>{};

@@ -19,16 +19,14 @@ class Feature {
 
 /// الترتيب هنا هو ترتيب الكروت في الرئيسية (من اليمين للشمال في العربي)
 const features = <Feature>[
-  Feature('quran_audio', Icons.menu_book_rounded),
+  Feature('quran_audio', Icons.headphones_rounded),
+  Feature('mushaf', Icons.menu_book_rounded),
   Feature('prayer', Icons.access_time_filled_rounded),
   Feature('morning', Icons.wb_sunny_rounded),
   Feature('evening', Icons.nightlight_round),
-  Feature('hisn', Icons.verified_user_rounded),
-  Feature('fadail', Icons.auto_awesome_rounded),
-  Feature('nawawi', Icons.import_contacts_rounded),
-  Feature('islam', Icons.mosque_rounded),
-  Feature('library', Icons.local_library_rounded),
-  Feature('calculator', Icons.calculate_rounded),
   Feature('tasbeeh', Icons.touch_app_rounded),
+  Feature('nawawi', Icons.import_contacts_rounded),
+  Feature('calculator', Icons.calculate_rounded),
+  Feature('hisn', Icons.verified_user_rounded),
   Feature('radio', Icons.radio_rounded, onlineOnly: true),
 ];

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -21,6 +23,22 @@ class RadioScreen extends StatefulWidget {
 class _RadioScreenState extends State<RadioScreen> {
   String? _currentId;
   bool _failed = false;
+  StreamSubscription<Object>? _errors;
+
+  @override
+  void initState() {
+    super.initState();
+    // البث ممكن يقف في النص (النت فصل أو الرابط اتغيّر): نعرض الرسالة بدل ما الزرار يفضل شغال
+    _errors = KashefAudio.instance?.errors.listen((_) {
+      if (mounted && _currentId != null && KashefAudio.instance?.owner == 'radio') setState(() => _failed = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _errors?.cancel();
+    super.dispose();
+  }
 
   Future<void> _play(RadioStation st) async {
     final audio = KashefAudio.instance;
