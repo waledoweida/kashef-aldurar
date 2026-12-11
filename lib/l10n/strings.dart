@@ -13,6 +13,18 @@ class S {
     return entry[lang] ?? entry['ar'] ?? key;
   }
 
+  /// «7 آيات» و«286 آية» و«1 ayah» و«7 ayahs»: العدد من 3 لـ 10 بياخد الجمع في العربي
+  static String ayahCount(int n) {
+    final plural = isAr ? (n >= 3 && n <= 10) : n != 1;
+    return '$n ${t(plural ? 'quran_ayah_few' : 'quran_ayah_one')}';
+  }
+
+  /// «3 عناصر» و«20 عنصر» بنفس قاعدة الآيات
+  static String itemCount(int n) {
+    final plural = isAr ? (n >= 3 && n <= 10) : n != 1;
+    return '$n ${t(plural ? 'content_item_few' : 'content_item_one')}';
+  }
+
   static const Map<String, Map<String, String>> all = {
     'app_name': {'ar': 'كاشف الدرر', 'en': 'Kashef Al-Durar'},
     'home_header': {'ar': 'المحتوى الديني', 'en': 'Religious Content'},
@@ -89,6 +101,130 @@ class S {
     'tasbeeh_goal': {'ar': 'الهدف', 'en': 'Goal'},
     'tasbeeh_laps': {'ar': 'اتختم', 'en': 'Completed'},
 
+    // الحاسبة الشرعية
+    'zakat_title': {'ar': 'زكاة المال', 'en': 'Zakat on wealth'},
+    'zakat_intro': {
+      'ar': 'اكتب اللي عندك، والحاسبة تجمعه وتقارنه بالنصاب',
+      'en': 'Enter what you own and the calculator compares the total with the nisab'
+    },
+    'zakat_cash': {'ar': 'الفلوس (كاش ورصيد في البنك)', 'en': 'Cash and bank balance'},
+    'zakat_trade': {'ar': 'قيمة بضاعة التجارة', 'en': 'Value of trade goods'},
+    'zakat_gold_grams': {'ar': 'الدهب (بالجرام)', 'en': 'Gold (grams)'},
+    'zakat_karat': {'ar': 'العيار', 'en': 'Karat'},
+    'zakat_silver_grams': {'ar': 'الفضة (بالجرام)', 'en': 'Silver (grams)'},
+    'zakat_prices': {'ar': 'أسعار النهارده', 'en': 'Today\'s prices'},
+    'zakat_prices_hint': {
+      'ar': 'اكتب سعر الجرام بنفس العملة اللي كتبت بيها الفلوس',
+      'en': 'Enter the price per gram in the same currency as your money'
+    },
+    'zakat_gold_price': {'ar': 'سعر جرام الدهب عيار 24', 'en': 'Price of 1g of 24k gold'},
+    'zakat_silver_price': {'ar': 'سعر جرام الفضة', 'en': 'Price of 1g of silver'},
+    'zakat_suggested': {'ar': 'سعر استرشادي:', 'en': 'Guide price:'},
+    'zakat_basis': {'ar': 'النصاب على', 'en': 'Nisab based on'},
+    'zakat_basis_gold': {'ar': 'الدهب (85 جرام)', 'en': 'Gold (85g)'},
+    'zakat_basis_silver': {'ar': 'الفضة (595 جرام)', 'en': 'Silver (595g)'},
+    'zakat_calc': {'ar': 'احسب', 'en': 'Calculate'},
+    'zakat_reset': {'ar': 'امسح', 'en': 'Clear'},
+    'zakat_due': {'ar': 'الزكاة المستحقة (2.5%)', 'en': 'Zakat due (2.5%)'},
+    'zakat_not_due': {'ar': 'مالك لسه ماوصلش النصاب، فمفيش زكاة', 'en': 'Your wealth is below the nisab, so no zakat is due'},
+    'zakat_total': {'ar': 'مجموع مالك', 'en': 'Your total'},
+    'zakat_nisab': {'ar': 'النصاب', 'en': 'Nisab'},
+    'zakat_need_gold_price': {'ar': 'اكتب سعر جرام الدهب عشان نعرف النصاب', 'en': 'Enter the gold price to work out the nisab'},
+    'zakat_need_silver_price': {'ar': 'اكتب سعر جرام الفضة عشان نعرف النصاب', 'en': 'Enter the silver price to work out the nisab'},
+    'zakat_need_metal_price': {
+      'ar': 'كتبت دهب أو فضة من غير سعرهم، اكتب السعر عشان نحسب قيمتهم',
+      'en': 'You entered gold or silver without its price. Enter the price to value it'
+    },
+    'zakat_invalid': {'ar': 'فيه رقم مش مظبوط، اتأكد من الخانات', 'en': 'One of the numbers isn\'t valid. Check the fields'},
+    'zakat_notes': {
+      'ar': 'الزكاة بتجب لما المال يوصل النصاب ويعدّي عليه سنة هجرية كاملة. الحاسبة للاسترشاد، ولو عندك ديون أو أسهم أو حالة خاصة اسأل أهل العلم.',
+      'en': 'Zakat is due when wealth reaches the nisab and a full lunar year passes on it. This is a guide; for debts, shares or special cases, ask a scholar.'
+    },
+    'inheritance_title': {'ar': 'حاسبة المواريث', 'en': 'Inheritance calculator'},
+    'inheritance_sub': {'ar': 'الفروض والتعصيب والعول والرد', 'en': 'Shares, residue, awl and radd'},
+    'inh_disclaimer': {
+      'ar': 'الحاسبة للاسترشاد وبتغطي الورثة المشهورين بس. قبل ما تقسم تركة فعلًا اعرض المسألة على مختص في المواريث، خصوصًا لو فيه وصية أو دين أو ذوي أرحام.',
+      'en': 'This is a guide and covers the common heirs only. Before dividing a real estate, show the case to an inheritance specialist, especially if there is a will, a debt or distant relatives.'
+    },
+    'inh_estate': {'ar': 'التركة (اختياري)', 'en': 'Estate (optional)'},
+    'inh_estate_hint': {
+      'ar': 'بعد تجهيز الميت وسداد ديونه وتنفيذ وصيته في حدود التلت',
+      'en': 'After funeral costs, debts, and any will up to one third'
+    },
+    'inh_group_spouse': {'ar': 'الزوج أو الزوجة', 'en': 'Spouse'},
+    'inh_group_parents': {'ar': 'الأب والأم والأجداد', 'en': 'Parents and grandparents'},
+    'inh_group_children': {'ar': 'الأولاد وأولاد الابن', 'en': 'Children and son\'s children'},
+    'inh_group_siblings': {'ar': 'الإخوة والأخوات', 'en': 'Brothers and sisters'},
+    'inh_more': {'ar': 'زوّد', 'en': 'Add'},
+    'inh_less': {'ar': 'قلّل', 'en': 'Remove'},
+    'heir_husband': {'ar': 'زوج', 'en': 'Husband'},
+    'heir_wife': {'ar': 'زوجة', 'en': 'Wife'},
+    'heir_father': {'ar': 'أب', 'en': 'Father'},
+    'heir_mother': {'ar': 'أم', 'en': 'Mother'},
+    'heir_grandfather': {'ar': 'جد (أبو الأب)', 'en': 'Paternal grandfather'},
+    'heir_paternalGrandmother': {'ar': 'جدة (أم الأب)', 'en': 'Paternal grandmother'},
+    'heir_maternalGrandmother': {'ar': 'جدة (أم الأم)', 'en': 'Maternal grandmother'},
+    'heir_son': {'ar': 'ابن', 'en': 'Son'},
+    'heir_daughter': {'ar': 'بنت', 'en': 'Daughter'},
+    'heir_sonsSon': {'ar': 'ابن ابن', 'en': 'Son\'s son'},
+    'heir_sonsDaughter': {'ar': 'بنت ابن', 'en': 'Son\'s daughter'},
+    'heir_fullBrother': {'ar': 'أخ شقيق', 'en': 'Full brother'},
+    'heir_fullSister': {'ar': 'أخت شقيقة', 'en': 'Full sister'},
+    'heir_paternalBrother': {'ar': 'أخ لأب', 'en': 'Paternal half-brother'},
+    'heir_paternalSister': {'ar': 'أخت لأب', 'en': 'Paternal half-sister'},
+    'heir_maternalSibling': {'ar': 'أخ أو أخت لأم', 'en': 'Maternal half-sibling'},
+    'inh_result': {'ar': 'نصيب كل وارث', 'en': 'Each heir\'s share'},
+    'inh_each': {'ar': 'لكل واحد', 'en': 'each'},
+    'inh_fixed': {'ar': 'فرض', 'en': 'Fixed share'},
+    'inh_residue': {'ar': 'تعصيب (الباقي)', 'en': 'Residue'},
+    'inh_fixed_and_residue': {'ar': 'فرض وتعصيب', 'en': 'Fixed share and residue'},
+    'inh_note_awl': {
+      'ar': 'الفروض زادت عن التركة، فاتقسمت بالنسبة (عَوْل).',
+      'en': 'The shares added up to more than the estate, so they were reduced in proportion (awl).'
+    },
+    'inh_note_radd': {
+      'ar': 'فضل باقي ومفيش عاصب، فرجع لأصحاب الفروض غير الزوجين (رَدّ).',
+      'en': 'A remainder was left with no residuary heir, so it went back to the sharers other than the spouse (radd).'
+    },
+    'inh_note_unassigned': {
+      'ar': 'فاضل جزء مالوش وارث من اللي في الحاسبة، بيروح لذوي الأرحام أو بيت المال',
+      'en': 'Part of the estate has no heir in this calculator. It goes to distant relatives or the public treasury'
+    },
+    'inh_no_share': {'ar': 'ورثة ماخدوش حاجة', 'en': 'Heirs who get nothing'},
+    'inh_block_bySon': {'ar': 'محجوب بالابن', 'en': 'Excluded by the son'},
+    'inh_block_byMaleDescendant': {'ar': 'محجوب بالابن أو ابن الابن', 'en': 'Excluded by a son or son\'s son'},
+    'inh_block_byFather': {'ar': 'محجوب بالأب', 'en': 'Excluded by the father'},
+    'inh_block_byGrandfather': {'ar': 'محجوب بالجد', 'en': 'Excluded by the grandfather'},
+    'inh_block_byMother': {'ar': 'محجوبة بالأم', 'en': 'Excluded by the mother'},
+    'inh_block_byDescendant': {'ar': 'محجوب بالفرع الوارث', 'en': 'Excluded by a descendant heir'},
+    'inh_block_byFullBrother': {'ar': 'محجوب بالأخ الشقيق', 'en': 'Excluded by the full brother'},
+    'inh_block_bySistersTwoThirds': {
+      'ar': 'الأخوات الشقيقات استكملوا التلتين',
+      'en': 'The full sisters already took two thirds'
+    },
+    'inh_block_byDaughtersTwoThirds': {'ar': 'البنات استكملوا التلتين', 'en': 'The daughters already took two thirds'},
+    'inh_block_bySisterWithDaughters': {
+      'ar': 'محجوب بالأخت الشقيقة لأنها عصبة مع البنات',
+      'en': 'Excluded by the full sister, who takes the residue with the daughters'
+    },
+    'inh_block_noResidue': {
+      'ar': 'عاصب ومافضلش باقي، أو فيه عاصب أقرب منه',
+      'en': 'A residuary heir with nothing left, or a closer residuary heir exists'
+    },
+    'inh_problem_none': {'ar': 'اختار الورثة الأول', 'en': 'Choose the heirs first'},
+    'inh_problem_invalid': {
+      'ar': 'الاختيار مش مظبوط: مينفعش زوج وزوجة مع بعض',
+      'en': 'This choice isn\'t valid: a husband and a wife can\'t both inherit'
+    },
+    'inh_problem_grandfatherWithSiblings': {
+      'ar': 'الجد مع الإخوة مسألة فيها خلاف مشهور بين العلماء، فمابنحسبهاش. اسأل مختص.',
+      'en': 'A grandfather with brothers and sisters is a case scholars differ on, so we don\'t calculate it. Ask a specialist.'
+    },
+    'inh_problem_musharraka': {
+      'ar': 'دي المسألة المشرّكة، وفيها خلاف مشهور بين العلماء، فمابنحسبهاش. اسأل مختص.',
+      'en': 'This is the shared case (al-mushtaraka), which scholars differ on, so we don\'t calculate it. Ask a specialist.'
+    },
+
     // المواقيت
     'p_fajr': {'ar': 'الفجر', 'en': 'Fajr'},
     'p_sunrise': {'ar': 'الشروق', 'en': 'Sunrise'},
@@ -119,6 +255,115 @@ class S {
     'loc_gps_off': {'ar': 'شغّل الـ GPS في الموبايل وجرّب تاني، أو اختار مدينتك', 'en': 'Turn on GPS and try again, or pick your city'},
     'loc_denied': {'ar': 'إذن المكان مقفول. اختار مدينتك من القائمة', 'en': 'Location permission is off. Pick your city from the list'},
     'loc_failed': {'ar': 'معرفناش نحدد مكانك، اختار مدينتك من القائمة', 'en': 'Could not find your location — pick your city'},
+
+    // القرآن الكريم (صوت)
+    'quran_reciter': {'ar': 'القارئ', 'en': 'Reciter'},
+    'quran_pick_reciter': {'ar': 'اختار القارئ', 'en': 'Choose a reciter'},
+    'quran_ayah': {'ar': 'الآية', 'en': 'Ayah'},
+    'quran_ayah_one': {'ar': 'آية', 'en': 'ayah'},
+    'quran_ayah_few': {'ar': 'آيات', 'en': 'ayahs'},
+    'quran_bismillah': {'ar': 'البسملة', 'en': 'Basmala'},
+    'quran_meccan': {'ar': 'مكية', 'en': 'Meccan'},
+    'quran_medinan': {'ar': 'مدنية', 'en': 'Medinan'},
+    'quran_download': {'ar': 'حمّل السورة عشان تسمعها من غير نت', 'en': 'Download the surah to listen offline'},
+    'quran_downloaded': {'ar': 'متحمّلة على الموبايل', 'en': 'Saved on your phone'},
+    'quran_cancel_download': {'ar': 'إلغاء التحميل', 'en': 'Cancel download'},
+    'quran_downloads': {'ar': 'التحميلات', 'en': 'Downloads'},
+    'quran_downloads_empty': {
+      'ar': 'لسه ماحمّلتش أي سورة. اضغط على زرار التحميل جنب السورة عشان تسمعها من غير نت.',
+      'en': 'Nothing downloaded yet. Tap the download button next to a surah to listen offline.'
+    },
+    'quran_used_space': {'ar': 'المساحة المستخدمة', 'en': 'Storage used'},
+    'quran_surahs_saved': {'ar': 'سورة متحمّلة', 'en': 'surahs saved'},
+    'quran_delete': {'ar': 'امسح', 'en': 'Delete'},
+    'quran_delete_reciter': {'ar': 'امسح كل تلاوات القارئ ده', 'en': 'Delete everything for this reciter'},
+    'quran_delete_confirm': {'ar': 'متأكد إنك عايز تمسح؟ هتحتاج نت عشان تحمّل تاني.', 'en': 'Delete? You will need internet to download again.'},
+    'cancel': {'ar': 'لأ', 'en': 'Cancel'},
+    'quran_resume': {'ar': 'كمّل من آخر مكان', 'en': 'Continue where you left off'},
+    'quran_play': {'ar': 'تشغيل', 'en': 'Play'},
+    'quran_pause': {'ar': 'إيقاف مؤقت', 'en': 'Pause'},
+    'quran_next': {'ar': 'السورة الجاية', 'en': 'Next surah'},
+    'quran_prev': {'ar': 'السورة اللي قبلها', 'en': 'Previous surah'},
+    'quran_repeat': {'ar': 'تكرار السورة', 'en': 'Repeat surah'},
+    'quran_close': {'ar': 'قفل المشغّل', 'en': 'Close player'},
+    'quran_sleep': {'ar': 'مؤقّت النوم', 'en': 'Sleep timer'},
+    'quran_sleep_off': {'ar': 'من غير مؤقّت', 'en': 'Off'},
+    'quran_minutes': {'ar': 'دقيقة', 'en': 'min'},
+    'quran_sleep_left': {'ar': 'هيقف بعد', 'en': 'Stops in'},
+    'quran_play_failed': {
+      'ar': 'معرفناش نشغّل التلاوة. من غير نت بتشتغل السور المحمّلة بس.',
+      'en': 'Could not play the recitation. Offline, only downloaded surahs play.'
+    },
+    'quran_download_offline': {
+      'ar': 'التحميل وقف عشان مفيش نت. اللي اتحمّل محفوظ، وصّل النت وكمّل.',
+      'en': 'The download stopped because there is no internet. What finished is saved — reconnect to continue.'
+    },
+    'audio_unavailable': {'ar': 'الصوت مش متاح على الجهاز ده دلوقتي', 'en': 'Audio is not available on this device right now'},
+    'quran_sources': {
+      'ar': 'التلاوات: EveryAyah.com — فهرس السور: Tanzil.net',
+      'en': 'Recitations: EveryAyah.com — Surah index: Tanzil.net'
+    },
+
+    // المحتوى الشرعي (الأذكار وحصن المسلم والأربعين والفضائل والدين الإسلامي)
+    'content_preparing': {
+      'ar': 'المحتوى ده بيتنقل دلوقتي من مصدر موثّق',
+      'en': 'This content is being copied from a verified source'
+    },
+    'content_preparing_sub': {
+      'ar': 'بننقل كل نص بالحرف والتشكيل ومعاه مصدره، وهيوصلك في تحديث قريب إن شاء الله',
+      'en': 'Every text is copied letter by letter with its source. It will arrive in an update soon'
+    },
+    'content_left': {'ar': 'الباقي', 'en': 'Remaining'},
+    'content_done': {'ar': 'اتقرا', 'en': 'Read'},
+    'content_mark_read': {'ar': 'قريته', 'en': 'Mark as read'},
+    'content_all_done': {'ar': 'خلصت كل الأذكار، تقبّل الله', 'en': 'All done. May Allah accept'},
+    'content_reset': {'ar': 'ابدأ من الأول', 'en': 'Start over'},
+    'content_favorite': {'ar': 'المفضّلة', 'en': 'Favorite'},
+    'content_favorites': {'ar': 'المفضّلة', 'en': 'Favorites'},
+    'content_no_favorites': {
+      'ar': 'لسه مافيش حاجة في المفضّلة. اضغط النجمة جنب أي نص عشان يتحفظ هنا',
+      'en': 'Nothing here yet. Tap the star next to any text to save it here'
+    },
+    'content_copy': {'ar': 'نسخ', 'en': 'Copy'},
+    'content_copied': {'ar': 'اتنسخ النص ومعاه مصدره', 'en': 'Copied with its source'},
+    'content_share': {'ar': 'مشاركة', 'en': 'Share'},
+    'content_search': {'ar': 'دوّر من غير تشكيل…', 'en': 'Search…'},
+    'content_no_results': {'ar': 'مالقيناش حاجة بالكلمة دي', 'en': 'No results for that word'},
+    'content_source': {'ar': 'المصدر:', 'en': 'Source:'},
+    'content_memorized': {'ar': 'اتحفظ', 'en': 'Memorized'},
+    'content_section_done': {'ar': 'خلصت الباب', 'en': 'I finished this lesson'},
+    'content_section_finished': {'ar': 'الباب ده خلص', 'en': 'Lesson finished'},
+    'adhkar_remind': {'ar': 'تذكير يومي', 'en': 'Daily reminder'},
+    'adhkar_remind_morning': {'ar': 'وقت أذكار الصباح', 'en': 'Time for the morning adhkar'},
+    'adhkar_remind_evening': {'ar': 'وقت أذكار المساء', 'en': 'Time for the evening adhkar'},
+    'adhkar_remind_on': {'ar': 'هفكّرك كل يوم', 'en': 'You will be reminded daily'},
+    'adhkar_remind_off': {'ar': 'التذكير اتقفل', 'en': 'Reminder turned off'},
+    'adhkar_remind_morning_sub': {'ar': 'بعد الفجر بنص ساعة', 'en': '30 minutes after Fajr'},
+    'adhkar_remind_evening_sub': {'ar': 'بعد العصر بربع ساعة', 'en': '15 minutes after Asr'},
+    'content_item_one': {'ar': 'عنصر', 'en': 'item'},
+    'content_item_few': {'ar': 'عناصر', 'en': 'items'},
+
+    // المكتبة
+    'lib_empty': {'ar': 'المكتبة بتتجهّز', 'en': 'The library is being prepared'},
+    'lib_empty_sub': {
+      'ar': 'الكتب هتظهر هنا أول ما تتضاف، من غير ما تحتاج تحدّث التطبيق',
+      'en': 'Books will appear here as soon as they are added, with no app update needed'
+    },
+    'lib_all': {'ar': 'الكل', 'en': 'All'},
+    'lib_download': {'ar': 'تحميل', 'en': 'Download'},
+    'lib_open': {'ar': 'اقرا', 'en': 'Read'},
+    'lib_delete': {'ar': 'امسح من الموبايل', 'en': 'Remove from phone'},
+    'lib_deleted': {'ar': 'الكتاب اتمسح من الموبايل', 'en': 'Book removed from your phone'},
+    'lib_read': {'ar': 'قريته', 'en': 'Read'},
+    'lib_text': {'ar': 'نص', 'en': 'Text'},
+    'lib_offline': {'ar': 'مفيش نت، جرّب تاني لما تتصل', 'en': 'No connection. Try again when you\'re online'},
+    'lib_failed': {'ar': 'التحميل ماكملش، جرّب تاني', 'en': 'The download didn\'t finish. Try again'},
+    'lib_no_pdf_app': {
+      'ar': 'مفيش تطبيق يفتح ملفات PDF على الموبايل. نزّل قارئ PDF وجرّب تاني',
+      'en': 'No app on this phone opens PDF files. Install a PDF reader and try again'
+    },
+    'lib_smaller': {'ar': 'صغّر الخط', 'en': 'Smaller text'},
+    'lib_bigger': {'ar': 'كبّر الخط', 'en': 'Larger text'},
 
     // الإعدادات
     'theme': {'ar': 'الشكل', 'en': 'Appearance'},

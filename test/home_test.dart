@@ -57,6 +57,17 @@ void main() {
     S.lang = 'ar';
   });
 
+  testWidgets('الخط الكبير (1.2) مابيخرّجش الكلام برّه كروت الرئيسية', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await pumpApp(tester);
+    for (final f in features) {
+      await tester.scrollUntilVisible(find.byKey(ValueKey('card_${f.id}')), 150);
+    }
+    // أي overflow بيرمي خطأ والاختبار بيقع لوحده
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('السبحة بتعدّ من غير نت', (tester) async {
     await pumpApp(tester);
     await openFeature(tester, 'tasbeeh');

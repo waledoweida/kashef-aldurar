@@ -1,10 +1,12 @@
 package com.kashefaldurar.kashef_aldurar
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.location.Geocoder
@@ -15,6 +17,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
@@ -53,6 +56,9 @@ object KashefNative {
                         val names = JSONObject((call.argument<Map<String, String>>("names") ?: emptyMap<String, String>()) as Map<*, *>)
                         val alerts = call.argument<Boolean>("alerts") ?: false
                         val pinned = call.argument<Boolean>("pinned") ?: false
+                        val adhkarM = call.argument<Boolean>("adhkarMorning") ?: false
+                        val adhkarE = call.argument<Boolean>("adhkarEvening") ?: false
+                        val adhkarTitles = JSONObject((call.argument<Map<String, String>>("adhkarTitles") ?: emptyMap<String, String>()) as Map<*, *>)
                         prefs(ctx).edit()
                             .putString(PrayerAlarms.KEY_DAYS, days.toString())
                             .putString(PrayerAlarms.KEY_NAMES, names.toString())
@@ -60,9 +66,12 @@ object KashefNative {
                             .putString(PrayerAlarms.KEY_TITLE, call.argument<String>("alertTitle") ?: "")
                             .putBoolean(PrayerAlarms.KEY_ALERTS, alerts)
                             .putBoolean(PrayerAlarms.KEY_PINNED, pinned)
+                            .putBoolean(PrayerAlarms.KEY_ADHKAR_M, adhkarM)
+                            .putBoolean(PrayerAlarms.KEY_ADHKAR_E, adhkarE)
+                            .putString(PrayerAlarms.KEY_ADHKAR_TITLES, adhkarTitles.toString())
                             .apply()
                         // الإذن بيتطلب بس لما المستخدم يشغّل حاجة محتاجاه، مش أول ما التطبيق يفتح
-                        if (alerts || pinned) askNotificationPermission(activity)
+                        if (alerts || pinned || adhkarM || adhkarE) askNotificationPermission(activity)
                         PrayerAlarms.refresh(ctx)
                         result.success(true)
                     }
@@ -79,6 +88,37 @@ object KashefNative {
                         show(ctx, CH_GENERAL, (System.currentTimeMillis() % 100000).toInt(),
                             call.argument<String>("title") ?: "", call.argument<String>("body") ?: "")
                         result.success(true)
+                    }
+                    "shareText" -> {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                            call.argument<String>("subject")?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+                        }
+                        activity.startActivity(Intent.createChooser(send, null))
+                        result.success(true)
+                    }
+                    "openFile" -> {
+                        // كتاب محمّل في فولدر التطبيق: بنفتحه في تطبيق الـ PDF اللي على الموبايل
+                        val path = call.argument<String>("path") ?: ""
+                        val mime = call.argument<String>("mime") ?: "application/pdf"
+                        val file = java.io.File(path)
+                        val filesRoot = java.io.File(ctx.applicationInfo.dataDir).canonicalPath
+                        if (!file.exists() || !file.canonicalPath.startsWith(filesRoot)) {
+                            result.success(false)
+                        } else {
+                            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+                            val view = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, mime)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            try {
+                                activity.startActivity(view)
+                                result.success(true)
+                            } catch (e: ActivityNotFoundException) {
+                                result.success(false)
+                            }
+                        }
                     }
                     "vibrate" -> {
                         vibrate(ctx, (call.argument<Number>("ms") ?: 30).toLong())

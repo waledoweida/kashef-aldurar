@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- الكتب المحمّلة في FileStore.root() = getApplicationSupportDirectory()/files = filesDir/files -->
+<paths>
+    <files-path name="books" path="files/" />
+</paths>

@@ -79,6 +79,14 @@ def widget(name, info, label):
 """
 
 
+# الكتب المحمّلة بتتفتح في تطبيق الـ PDF عن طريق FileProvider (من غير صلاحية تخزين)
+parts["androidx.core.content.FileProvider"] = """
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files" android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+"""
 parts[".PrayerWidgetProvider"] = widget("PrayerWidgetProvider", "widget_prayer_info", "مواقيت الصلاة")
 parts[".TasbeehWidgetProvider"] = widget("TasbeehWidgetProvider", "widget_tasbeeh_info", "السبحة المليونية")
 for marker, xml in parts.items():

@@ -20,6 +20,12 @@ class PrayerSettings extends ChangeNotifier {
   bool get adhanAlerts => prefs.getBool('pr_alerts') ?? false;
   bool get pinnedBar => prefs.getBool('pr_pinned') ?? false;
 
+  /// تذكير أذكار الصباح (بعد الفجر بنص ساعة) والمساء (بعد العصر بربع ساعة).
+  /// معمولين في نفس منبّه المواقيت بـ Kotlin عشان يشتغلوا والتطبيق مقفول.
+  bool get adhkarMorning => prefs.getBool('adhkar_alert_morning') ?? false;
+  bool get adhkarEvening => prefs.getBool('adhkar_alert_evening') ?? false;
+  bool adhkarAlert(String kind) => kind == 'morning' ? adhkarMorning : adhkarEvening;
+
   DayPrayerTimes timesFor(DateTime date) => calculatePrayerTimes(
         date: date,
         lat: lat,
@@ -67,6 +73,11 @@ class PrayerSettings extends ChangeNotifier {
     await _changed();
   }
 
+  Future<void> setAdhkarAlert(String kind, bool v) async {
+    await prefs.setBool('adhkar_alert_$kind', v);
+    await _changed();
+  }
+
   Future<void> _changed() async {
     notifyListeners();
     await syncNative();
@@ -90,6 +101,9 @@ class PrayerSettings extends ChangeNotifier {
       alerts: adhanAlerts,
       pinned: pinnedBar,
       alertTitle: S.t('adhan_title'),
+      adhkarMorning: adhkarMorning,
+      adhkarEvening: adhkarEvening,
+      adhkarTitles: {'morning': S.t('adhkar_remind_morning'), 'evening': S.t('adhkar_remind_evening')},
     );
   }
 }
