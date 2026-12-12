@@ -61,4 +61,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('الشعار نفسه زرار: الدوسة عليه بتشغّل زي الزرار الكبير', (tester) async {
+    await openRadio(tester);
+    await tester.tap(find.byKey(const ValueKey('radio_artwork_tap')));
+    await tester.pumpAndSettle();
+    // من غير مشغّل صوت في الاختبار: نفس رسالة «مفيش نت» بتظهر، يعني الدوسة وصلت للتشغيل
+    expect(find.byIcon(Icons.wifi_off_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('موجات الصوت ساكتة والإذاعة واقفة، ومفيش عدّاد ولا إيقاف تلقائي', (tester) async {
+    await openRadio(tester);
+    expect(find.byKey(const ValueKey('radio_eq')), findsOneWidget);
+    expect(find.byKey(const ValueKey('radio_listening')), findsNothing);
+    expect(find.byKey(const ValueKey('radio_sleep')), findsNothing);
+  });
+
+  test('الوقت بيتكتب بالدقايق والثواني، وبالساعات لو عدّى ساعة', () {
+    expect(formatClock(const Duration(seconds: 7)), '0:07');
+    expect(formatClock(const Duration(minutes: 5, seconds: 7)), '5:07');
+    expect(formatClock(const Duration(hours: 1, minutes: 2, seconds: 9)), '1:02:09');
+  });
+
+  test('أعمدة موجات الصوت دايمًا جوه ارتفاع الصف', () {
+    for (var i = 0; i < 13; i++) {
+      for (var t = 0.0; t < 1; t += 0.01) {
+        final h = barHeight(i, t);
+        expect(h, inInclusiveRange(6, 34));
+      }
+    }
+  });
+
+  test('الإيقاف التلقائي بيتظبط وبيتلغي', () {
+    final now = DateTime(2026, 12, 12, 4);
+    RadioSleepTimer.start(30, now: () => now);
+    expect(RadioSleepTimer.endsAt.value, now.add(const Duration(minutes: 30)));
+    expect(RadioSleepTimer.minutes, 30);
+    RadioSleepTimer.start(15, now: () => now);
+    expect(RadioSleepTimer.endsAt.value, now.add(const Duration(minutes: 15)));
+    RadioSleepTimer.cancel();
+    expect(RadioSleepTimer.endsAt.value, isNull);
+    expect(RadioSleepTimer.minutes, isNull);
+  });
 }
