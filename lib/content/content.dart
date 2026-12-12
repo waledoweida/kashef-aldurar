@@ -141,17 +141,52 @@ class ContentRepo {
 
   static final _cache = <String, ContentBook>{};
 
+  /// نسخة الملف اللي اتعدّلت من لوحة التحكم (lib/content/content_remote.dart)، لو فيه.
+  /// لو موجودة وسليمة بتتقري بدل الملف اللي جوه التطبيق.
+  static final _overrides = <String, String>{};
+
   static ContentBook? cached(String id) => _cache[id];
   static void clearCache() => _cache.clear();
 
   @visibleForTesting
   static void put(ContentBook book) => _cache[book.id] = book;
 
+  /// بيحط (أو بيشيل لو null) نسخة اللوحة لملف، وبيمسح الكتب اللي بتتقري منه من الذاكرة
+  static void setOverride(String file, String? raw) {
+    if (raw == null) {
+      _overrides.remove(file);
+    } else {
+      _overrides[file] = raw;
+    }
+    _cache.removeWhere((id, _) => files[id] == file);
+  }
+
+  @visibleForTesting
+  static void clearOverrides() => _overrides.clear();
+
+  /// نسخة اللوحة تتقبل لو بتتقري من غير أخطاء وفيها عنصر واحد على الأقل في أي كتاب من كتب الملف
+  static bool validOverride(String file, String raw) {
+    try {
+      final ids = [for (final e in files.entries) if (e.value == file) e.key];
+      return ids.isNotEmpty && ids.any((id) => !parse(id, raw).isEmpty);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<ContentBook> load(String id) async {
     final hit = _cache[id];
     if (hit != null) return hit;
     final file = files[id];
     if (file == null) throw ArgumentError('unknown book $id');
+    final override = _overrides[file];
+    if (override != null) {
+      try {
+        return _cache[id] = parse(id, override);
+      } catch (_) {
+        // نسخة بايظة: نرجع للملف اللي جوه التطبيق
+      }
+    }
     final raw = await rootBundle.loadString('assets/data/$file.json');
     return _cache[id] = parse(id, raw);
   }

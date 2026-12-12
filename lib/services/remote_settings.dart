@@ -40,6 +40,10 @@ class RemoteSettings {
   final double goldPrice;
   final double silverPrice;
 
+  /// رقم آخر تعديل لكل ملف محتوى من اللوحة (adhkar / hisn / nawawi ← وقت الحفظ).
+  /// 0 أو مش موجود = التطبيق يستخدم الملف اللي جواه. التطبيق بيجيب الملف بس لما الرقم يتغير.
+  final Map<String, int> contentVersions;
+
   const RemoteSettings({
     this.latestBuild = 0,
     this.updateMessageAr = '',
@@ -47,6 +51,7 @@ class RemoteSettings {
     this.stations = defaultStations,
     this.goldPrice = 0,
     this.silverPrice = 0,
+    this.contentVersions = const {},
   });
 
   // مقصود إن مفيش أي حقل «تحديث إجباري» هنا: التحديث اختياري دايمًا (قرار ثابت للتطبيق)
@@ -63,6 +68,11 @@ class RemoteSettings {
       stations: list.isEmpty ? defaultStations : list,
       goldPrice: _price(m['goldPrice']),
       silverPrice: _price(m['silverPrice']),
+      contentVersions: {
+        if (m['contentVersions'] is Map)
+          for (final e in (m['contentVersions'] as Map).entries)
+            if (e.value is num) '${e.key}': (e.value as num).toInt(),
+      },
     );
   }
 
@@ -78,6 +88,7 @@ class RemoteSettings {
         'stations': stations.map((s) => s.toJson()).toList(),
         'goldPrice': goldPrice,
         'silverPrice': silverPrice,
+        'contentVersions': contentVersions,
       };
 
   static RemoteSettings cached(SharedPreferences p) {

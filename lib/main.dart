@@ -11,6 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_scope.dart';
+import 'content/content_remote.dart';
 import 'firebase_config.dart';
 import 'l10n/strings.dart';
 import 'screens/home_screen.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
   final firebaseReady = await _initFirebase();
   final prefs = await SharedPreferences.getInstance();
   final state = AppState.create(prefs, firebaseReady: firebaseReady);
+  ContentRemote.load(prefs);
 
   // الصوت في الخلفية لازم يتجهّز قبل runApp عشان audio_service يربط نفسه بالـ Activity
   if (!kIsWeb) await KashefAudio.init();
@@ -74,6 +76,7 @@ Future<bool> _initFirebase() async {
 
 Future<void> _afterStart(AppState state) async {
   state.remote = await RemoteSettings.refresh(state.prefs, firebaseReady: true);
+  await ContentRemote.sync(state.prefs, state.remote.contentVersions);
   String version = '';
   try {
     final info = await PackageInfo.fromPlatform();

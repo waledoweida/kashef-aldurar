@@ -15,6 +15,19 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // المحتوى (الأذكار وحصن المسلم والأربعون النووية) لما يتعدّل من اللوحة: الملف كله في حقل data كنص JSON
+    // (lib/content/content_remote.dart). التطبيق يقرا، اللوحة بس تكتب أو تمسح.
+    match /content/{id} {
+      allow read: if id in ['adhkar', 'hisn', 'nawawi'];
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && id in ['adhkar', 'hisn', 'nawawi']
+        && request.resource.data.keys().hasOnly(['data', 'v'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.v is int;
+    }
+
     // عدّادات الاستخدام والأعطال المجهولة (lib/services/analytics.dart):
     // الجهاز بيبعت ملخص يوم واحد مرة واحدة، ومايقدرش يقرا أو يعدّل. اللوحة بس اللي تقرا.
     function smallMap(d, k) {
