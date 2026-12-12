@@ -15,7 +15,7 @@
 | صوت الأذان | ✅ 6 أصوات مؤذنين من Wikimedia Commons بترخيص حر، بتتنزّل وقت البناء (`tool/fetch_sounds.py`)، واختيار الصوت مع معاينة ومصادر التسجيلات في شاشة «صوت الأذان»، وزرار «إيقاف الأذان» في الإشعار. ⏳ لسه: تجربة على موبايل حقيقي | `tool/fetch_sounds.py`، `lib/prayer/adhan_voice*.dart`، `tool/android_kotlin/` |
 | إذاعة القرآن الكريم | 🟡 شاشة تشغيل كاملة للقناة (شعار بينبض، «بث مباشر»، زرار كبير، اختيار المحطة لو فيه أكتر من واحدة) والشاشة بتعرف لو الإذاعة شغالة في الخلفية. الصوت بيكمّل والشاشة مقفولة ومن الإشعار. لسه محتاجة تجربة على موبايل | `lib/radio/`, `lib/services/audio.dart` |
 | الإعدادات (اللغة، الشكل) | ✅ خلصت | `lib/screens/settings_screen.dart` |
-| لوحة التحكم | ✅ مكتوبة، مستنية Firebase | مستودع `waledoweida/waledoweida` ← `kashef-admin/` |
+| لوحة التحكم | ✅ مكتوبة. مشروع Firebase اتعمل، ولسه ربطها بيه | مستودع `waledoweida/waledoweida` ← `kashef-admin/` |
 | القرآن الكريم (قراءة + استماع) | ✅ كارت واحد بتبويبين (المصحف والاستماع)، والتبويب الأخير بيتفتح. من المصحف تشغّل التلاوة أو تدوس على آية تبدأ منها، والآية اللي بتتقري بتتلوّن والصفحة بتمشي معاها. تلوين كل كلمة لوحدها محتاج مصدر توقيتات للكلمات | `lib/quran/quran_screen.dart`, `lib/quran/mushaf*.dart` |
 | المصحف (قراءة) | ✅ 604 صفحة بترقيم مصحف المدينة (Tanzil)، والتقليب للجنب صفحة صفحة أو لتحت ورا بعض، والاختيار بيتفتكر. فوق كل صفحة السورة والجزء وتحتها رقمها، وتكبير الخط، و«كمّل من مكان ما وقفت» بالصفحة. النص نسخة تنزيل العثمانية زي ما هي | `lib/quran/mushaf*.dart`, `assets/data/quran-uthmani.txt`, `assets/data/pages.json` |
 | القرآن الكريم (صوت) | ✅ خلصت (لسه ماتجربتش على موبايل حقيقي) | `lib/quran/`, `assets/data/surahs.json`, `tool/check_reciters.sh` |
@@ -30,8 +30,11 @@
 `lib/screens/feature_router.dart`.
 
 ### حاجات مستنية صاحب المشروع (ماتعملهاش لوحدك)
-- [ ] مشروع Firebase للتطبيق. بعده املا `lib/firebase_config.dart`، و`src/kashef-admin/config.ts` في مستودع الموقع، ومتغيرات Vercel. وانشر `firestore.rules`.
-- [ ] مفتاح الرفع لجوجل بلاي في GitHub Secrets (`KASHEF_KEYSTORE_*`).
+- [x] مشروع Firebase `kashef-aldurar` (الخطة المجانية): تطبيق أندرويد ببصمة مفتاح الرفع، وFirestore في أوروبا (eur3) وقواعد `firestore.rules` منشورة، والدخول بحساب جوجل ومعاه نطاق waledoweida.com (12 ديسمبر 2026).
+- [ ] `firebaseApiKey` في `lib/firebase_config.dart` (Firebase Console ← Project settings ← General ← Web API Key). باقي القيم متسجلة.
+- [ ] App Check: موافقة صاحب المشروع على شروط Play Integrity، ومن غير Enforce لحد ما التطبيق ينزل على جوجل بلاي (النسخ التجريبية من برّه المتجر مش هتعدّي Play Integrity).
+- [ ] تطبيق ويب للوحة التحكم في نفس المشروع، و`src/kashef-admin/config.ts` في مستودع الموقع، ومتغيرات Vercel.
+- [x] مفتاح الرفع لجوجل بلاي في GitHub Secrets (`KASHEF_KEYSTORE_*`): شغال من dev-b28.
 - [ ] قاعدة تمنع force-push على `main` و`dev` (Settings ← Rules).
 - [ ] تفعيل GitHub Pages من فرع `main` فولدر `/docs` (للملفات الكبيرة).
 - [ ] دمج PR #1 (التطبيق) وPR #85 في مستودع الموقع (لوحة التحكم).
