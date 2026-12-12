@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'widgets/app_background.dart';
+
 /// كل ألوان وشكل التطبيق هنا بس. أي شاشة بتاخد من AppColors أو Theme.of(context)
 /// عشان لو اللون اتغيّر يتغيّر في التطبيق كله مرة واحدة.
 class AppColors {
@@ -15,6 +17,12 @@ class AppColors {
   static const navy = Color(0xFF1F2D47);
   static const navyDark = Color(0xFF16213A);
   static const sand = Color(0xFFF6E7B8);
+
+  /// خلفية التطبيق (widgets/app_background.dart): عاجي دافي بالنهار، وأخضر غامق جدًا بالليل
+  static const bgLight = Color(0xFFF3EDDD);
+  static const bgLightGradient = [Color(0xFFFBF7EC), Color(0xFFF3EDDD), Color(0xFFEDE5D0)];
+  static const bgDark = Color(0xFF0B1510);
+  static const bgDarkGradient = [Color(0xFF13231B), Color(0xFF0E1A14), Color(0xFF0A120E)];
 }
 
 const double cardRadius = 28;
@@ -37,10 +45,17 @@ ThemeData buildTheme(Brightness brightness) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surface,
+    // الخلفية نفسها بترسمها AppBackground ورا كل صفحة، فالـ Scaffold والـ AppBar شفافين
+    scaffoldBackgroundColor: Colors.transparent,
+    pageTransitionsTheme: PageTransitionsTheme(builders: {
+      for (final p in TargetPlatform.values)
+        p: AppPageTransitions(const PageTransitionsTheme().builders[p] ?? const ZoomPageTransitionsBuilder()),
+    }),
     appBarTheme: AppBarTheme(
       centerTitle: true,
-      backgroundColor: scheme.surface,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       foregroundColor: dark ? Colors.white : AppColors.greenDark,
       elevation: 0,
     ),
