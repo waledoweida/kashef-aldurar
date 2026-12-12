@@ -183,7 +183,6 @@ InheritanceResult calculateInheritance(Heirs h) {
     block(Heir.maternalGrandmother, BlockReason.byMother);
     block(Heir.paternalGrandmother, BlockReason.byMother);
   }
-  if (h.has(Heir.father)) block(Heir.paternalGrandmother, BlockReason.byFather);
   if (h.has(Heir.son)) {
     block(Heir.sonsSon, BlockReason.bySon);
     block(Heir.sonsDaughter, BlockReason.bySon);
