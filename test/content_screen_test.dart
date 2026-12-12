@@ -28,20 +28,64 @@ void main() {
     }
   });
 
-  testWidgets('الأذكار: العدّاد والتقدّم', (tester) async {
-    ContentRepo.put(ContentRepo.parse('morning', sampleAdhkar));
+  testWidgets('الأذكار: ذكر في الصفحة، والعدّاد الكبير، والانتقال لوحده', (tester) async {
+    // ذكرين: الأول بيتكرر 3 مرات، والتاني مرة واحدة وفيه تشكيل وحروف زخرفة من ملف وورد
+    const two = '{"source": "س", "morning": ['
+        '{"id": 1, "text": "أ", "count": 3},'
+        '{"id": 2, "text": "\\uFB51\\uFB53\\uFB53 قُلْ هُوَ", "count": 1, "source": "تخريج تجربة"}'
+        '], "evening": []}';
+    ContentRepo.put(ContentRepo.parse('morning', two));
     await pumpApp(tester);
     await openFeature(tester, 'morning');
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('adhkar_count'))).data, '0 / 1');
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.byKey(const ValueKey('count_1')));
-      await tester.pumpAndSettle();
-    }
-    expect(tester.widget<Text>(find.byKey(const ValueKey('adhkar_count'))).data, S.t('content_all_done'));
-    await tester.tap(find.byKey(const ValueKey('adhkar_reset')));
+    Text count() => tester.widget<Text>(find.byKey(const ValueKey('adhkar_count')));
+    Text position() => tester.widget<Text>(find.byKey(const ValueKey('adhkar_position')));
+    expect(position().data, '1 ${S.t('adhkar_of')} 2');
+    expect(count().data, '${S.t('adhkar_finished')} 0');
+    expect(find.text(S.repeatTimes(3)), findsOneWidget);
+    expect(find.text('3'), findsOneWidget, reason: 'العدّاد بيعرض الباقي');
+
+    // ضغطتين على العدّاد وضغطة على الذكر نفسه: يخلص وينقل للتاني لوحده
+    await tester.tap(find.byKey(const ValueKey('adhkar_counter')));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const ValueKey('adhkar_count'))).data, '0 / 1');
+    expect(find.text('2'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('adhkar_counter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('page_tap_1')));
+    await tester.pumpAndSettle();
+    expect(count().data, '${S.t('adhkar_finished')} 1');
+    expect(position().data, '2 ${S.t('adhkar_of')} 2');
+
+    // حروف الزخرفة اتشالت، والتشكيل بيستخبى من القائمة
+    final text = find.byKey(const ValueKey('dhikr_text_2'));
+    expect(tester.widget<Text>(text).data, '$basmala قُلْ هُوَ');
+    await tester.tap(find.byKey(const ValueKey('adhkar_menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('adhkar_tashkeel')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(text).data, '${stripTashkeel(basmala)} قل هو');
+
+    // تكبير الخط
+    final before = tester.widget<Text>(text).style!.fontSize!;
+    await tester.tap(find.byKey(const ValueKey('adhkar_font_larger')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(text).style!.fontSize, before + 2);
+
+    // آخر ذكر: تطلع رسالة «تقبّل الله منك»، و«من الأول» بيصفّر ويرجع للأول
+    await tester.tap(find.byKey(const ValueKey('adhkar_counter')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adhkar_done_sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('adhkar_again')));
+    await tester.pumpAndSettle();
+    expect(count().data, '${S.t('adhkar_finished')} 0');
+    expect(position().data, '1 ${S.t('adhkar_of')} 2');
+
+    // السهم للي بعده، والتخريج كامل لما تدوس عليه
+    await tester.tap(find.byKey(const ValueKey('adhkar_next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('source_2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adhkar_source_full')), findsOneWidget);
   });
 
   testWidgets('كتاب أبواب: الأبواب، والعناصر، والمفضّلة، والبحث', (tester) async {

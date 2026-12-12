@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/content/content.dart';
 import 'package:kashef_aldurar/content/content_store.dart';
@@ -16,6 +18,19 @@ const sampleBook = '''
 const sampleAdhkar = '{"source": "س", "morning": [{"id": 1, "text": "أ", "count": 3}], "evening": []}';
 
 void main() {
+  group('تنضيف وقت العرض', () {
+    test('حروف البسملة من خط المصحف بتتحوّل للبسملة بنصها من مصحف Tanzil، والأقواس لأقواس المصحف', () {
+      final first = File('assets/data/quran-uthmani.txt')
+          .readAsLinesSync()
+          .firstWhere((l) => l.trim().isNotEmpty && !l.startsWith('#'));
+      expect(basmala, first.split('|').last.trim());
+      expect(cleanSourceGlyphs('\uFB51 \uFB52 \uFB53 {قُلْ}. \uFB51\uFB52\uFB53 {قُلْ}'),
+          '$basmala \uFD3Fقُلْ\uFD3E. $basmala \uFD3Fقُلْ\uFD3E');
+      expect(cleanSourceGlyphs('نص عادي'), 'نص عادي');
+    });
+  });
+
+
   group('قراءة الملفات', () {
     test('كتاب أبواب', () {
       final b = ContentRepo.parse('hisn', sampleBook);

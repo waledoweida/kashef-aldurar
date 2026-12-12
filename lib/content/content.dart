@@ -38,7 +38,7 @@ class ContentItem {
 
   factory ContentItem.fromJson(Map<String, dynamic> j, String fallbackId) => ContentItem(
         id: '${j['id'] ?? fallbackId}',
-        text: '${j['text'] ?? ''}',
+        text: cleanSourceGlyphs('${j['text'] ?? ''}'),
         count: (j['count'] is num && (j['count'] as num) > 0) ? (j['count'] as num).toInt() : 1,
         source: '${j['source'] ?? ''}',
         title: '${j['title'] ?? ''}',
@@ -149,6 +149,28 @@ class ContentRepo {
     return files[id] == 'adhkar' ? ContentBook.adhkar(id, j) : ContentBook.fromJson(id, j);
   }
 }
+
+/// تنضيف وقت العرض بس (الملف نفسه زي ما هو):
+/// - في نسخة وورد من حصن المسلم البسملة قبل كل سورة اتكتبت بتلات حروف من خط مصحف خاص (U+FB51..U+FB53)،
+///   ومن غير الخط ده بتظهر «ٱ ب ب». بنحط مكانها البسملة بنصها من مصحف Tanzil (أول سطر في quran-uthmani.txt).
+/// - الأقواس {} اللي حوالين الآيات بتتعرض بأقواس المصحف ﴿﴾.
+String cleanSourceGlyphs(String s) {
+  var out = s;
+  if (out.contains(_quranGlyphs)) out = out.replaceAll(_quranGlyphRun, '$basmala ');
+  if (out.contains('{')) out = out.replaceAll('{', '\uFD3F').replaceAll('}', '\uFD3E');
+  return out;
+}
+
+final _quranGlyphs = RegExp('[\uFB51-\uFB53]');
+final _quranGlyphRun = RegExp(r'[\uFB51-\uFB53](\s*[\uFB51-\uFB53])*\s*');
+
+/// البسملة حرف بحرف من مصحف Tanzil (الرسم العثماني)، أول سطر في assets/data/quran-uthmani.txt
+const basmala = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 '
+    '\u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 '
+    '\u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
+
+/// إخفاء التشكيل للقراءة (من غير ما نغيّر أي حرف)
+String stripTashkeel(String s) => s.replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED]'), '');
 
 /// للبحث: بنشيل التشكيل والتطويل، ونوحّد أشكال الألف والياء والتاء المربوطة،
 /// عشان «الحمد لله» تلاقي «الحَمْدُ لِلَّهِ».

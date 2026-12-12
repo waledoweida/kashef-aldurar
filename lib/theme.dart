@@ -22,6 +22,9 @@ const double cardRadius = 28;
 /// خط المصحف (assets/fonts/AmiriQuran-Regular.ttf)
 const quranFont = 'AmiriQuran';
 
+/// خط الأذكار والأحاديث (assets/fonts/Amiri-*.ttf)
+const dhikrFont = 'Amiri';
+
 ThemeData buildTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
