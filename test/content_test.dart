@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/content/content.dart';
+import 'package:kashef_aldurar/content/content_remote.dart';
 import 'package:kashef_aldurar/content/content_store.dart';
+import 'package:kashef_aldurar/services/remote_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // نصوص تجربة بس، مش نصوص شرعية: المحتوى الحقيقي بيتنقل من مصدره بـ tool/gen_content.py
@@ -114,6 +116,81 @@ void main() {
       expect(store.marked('nawawi', 'memorized'), {'3'});
       await store.setMarked('nawawi', 'memorized', '3', false);
       expect(store.isMarked('nawawi', 'memorized', '3'), isFalse);
+    });
+  });
+
+  group('تعديلات لوحة التحكم', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const panelAdhkar = '{"source": "س", "morning": [{"id": "a1", "text": "ذكر من اللوحة"}], "evening": []}';
+
+    setUp(() {
+      ContentRepo.clearOverrides();
+      ContentRepo.clearCache();
+    });
+    tearDown(() {
+      ContentRepo.clearOverrides();
+      ContentRepo.clearCache();
+    });
+
+    test('النسخة الفاضية أو البايظة ماتتقبلش', () {
+      expect(ContentRepo.validOverride('adhkar', panelAdhkar), isTrue);
+      expect(ContentRepo.validOverride('adhkar', '{"morning": [], "evening": []}'), isFalse);
+      expect(ContentRepo.validOverride('adhkar', 'مش json'), isFalse);
+      expect(ContentRepo.validOverride('hisn', sampleBook), isTrue);
+      expect(ContentRepo.validOverride('quran', sampleBook), isFalse, reason: 'ملف مش من ملفات المحتوى');
+    });
+
+    test('نسخة اللوحة بتتقري بدل ملف التطبيق', () async {
+      ContentRepo.setOverride('adhkar', panelAdhkar);
+      final m = await ContentRepo.load('morning');
+      expect(m.allItems.single.text, 'ذكر من اللوحة');
+      expect(m.allItems.single.id, 'a1');
+    });
+
+    test('بيجيب الملف بس لما رقمه يتغير، و0 بيرجّع نسخة التطبيق', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      final asked = <String>[];
+      Future<String?> fetch(String f) async {
+        asked.add(f);
+        return f == 'adhkar' ? panelAdhkar : null;
+      }
+
+      await ContentRemote.sync(p, {'adhkar': 5}, fetch: fetch);
+      expect(asked, ['adhkar']);
+      expect((await ContentRepo.load('morning')).allItems.single.text, 'ذكر من اللوحة');
+
+      asked.clear();
+      await ContentRemote.sync(p, {'adhkar': 5}, fetch: fetch);
+      expect(asked, isEmpty, reason: 'نفس الرقم: مفيش تحميل تاني');
+
+      // الموبايل اتقفل واتفتح: النسخة المحفوظة بترجع من غير نت
+      ContentRepo.clearOverrides();
+      ContentRepo.clearCache();
+      ContentRemote.load(p);
+      expect((await ContentRepo.load('morning')).allItems.single.text, 'ذكر من اللوحة');
+
+      await ContentRemote.sync(p, {'adhkar': 0}, fetch: fetch);
+      expect(p.getString('content_override_adhkar'), isNull);
+      expect(asked, isEmpty);
+    });
+
+    test('خطأ في التحميل بيسيب النسخة اللي عنده', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      await ContentRemote.sync(p, {'adhkar': 1}, fetch: (_) async => panelAdhkar);
+      await ContentRemote.sync(p, {'adhkar': 2}, fetch: (_) async => throw Exception('مفيش نت'));
+      await ContentRemote.sync(p, {'adhkar': 1, 'hisn': 2}, fetch: (_) async => '{"sections": []}');
+      expect(p.getInt('content_override_v_adhkar'), 1, reason: 'هيحاول تاني المرة الجاية');
+      expect(p.getString('content_override_hisn'), isNull, reason: 'ملف فاضي ماينفعش يمسح المحتوى');
+      expect((await ContentRepo.load('morning')).allItems.single.text, 'ذكر من اللوحة');
+    });
+
+    test('أرقام التعديلات بتتقري من إعدادات اللوحة', () {
+      final s = RemoteSettings.fromMap({'contentVersions': {'adhkar': 7, 'hisn': 'x'}});
+      expect(s.contentVersions, {'adhkar': 7});
+      expect(RemoteSettings.fromMap(s.toMap()).contentVersions, {'adhkar': 7});
+      expect(const RemoteSettings().contentVersions, isEmpty);
     });
   });
 }
