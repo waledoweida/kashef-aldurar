@@ -58,6 +58,16 @@ class ContentStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// تصفير عناصر معيّنة بس (باب واحد من حصن المسلم) من غير ما نلمس باقي الكتاب
+  Future<void> resetItems(String book, Iterable<String> items) async {
+    final p = _progress(book);
+    final before = p.length;
+    p.removeWhere((k, _) => items.contains(k));
+    if (p.length == before) return;
+    await prefs.setStringList(_dayKey(book), [for (final e in p.entries) '${e.key}=${e.value}']);
+    notifyListeners();
+  }
+
   /// أيام قديمة مالهاش لازمة، فبنمسحها عشان المساحة ماتكبرش مع الوقت
   Future<void> _cleanOldDays(String book) async {
     final today = _dayKey(book);

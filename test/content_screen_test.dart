@@ -110,9 +110,24 @@ void main() {
     expect(find.text('مصدر تجربة', findRichText: true), findsNothing);
     await tester.tap(find.byKey(const ValueKey('section_1')));
     await tester.pumpAndSettle();
-    // الذكر اللي ليه تكرار عليه عدّاد، واللي مرة واحدة مالوش
-    expect(find.byKey(const ValueKey('count_1.1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('count_1.2')), findsNothing);
+    // الباب بيتفتح زي أذكار الصباح: دعاء في الصفحة وعدّاد كبير، وعنوان الباب فوق
+    Text position() => tester.widget<Text>(find.byKey(const ValueKey('adhkar_position')));
+    expect(position().data, '1 ${S.t('adhkar_of')} 2');
+    expect(find.text('الباب الأول'), findsOneWidget);
+    expect(find.text(S.repeatTimes(3)), findsOneWidget);
+    // تذكير الصباح والمساء مش في حصن المسلم
+    await tester.tap(find.byKey(const ValueKey('adhkar_menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('adhkar_alert')), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('adhkar_counter')));
+      await tester.pumpAndSettle();
+    }
+    expect(position().data, '2 ${S.t('adhkar_of')} 2', reason: 'خلص الأول فراح للتاني لوحده');
+    await tester.tap(find.byKey(const ValueKey('adhkar_prev')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('fav_1.1')));
     await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator)).pop();

@@ -28,16 +28,24 @@ class AdhkarScreen extends StatelessWidget {
 }
 
 class AdhkarReader extends StatefulWidget {
+  /// رقم الكتاب: morning أو evening أو hisn. التقدّم والمفضّلة بيتحفظوا تحته.
   final String kind;
   final ContentBook book;
-  const AdhkarReader({super.key, required this.kind, required this.book});
+
+  /// باب واحد من كتاب (زي باب من حصن المسلم): بنقرا عناصره بس بدل الكتاب كله
+  final ContentSection? section;
+  const AdhkarReader({super.key, required this.kind, required this.book, this.section});
+
+  /// تذكير الصباح والمساء بس، أبواب حصن المسلم مالهاش وقت ثابت
+  bool get hasReminder => kind == 'morning' || kind == 'evening';
+  String get title => section?.title ?? S.t('f_$kind');
 
   @override
   State<AdhkarReader> createState() => _AdhkarReaderState();
 }
 
 class _AdhkarReaderState extends State<AdhkarReader> {
-  late final List<ContentItem> _items = widget.book.allItems.toList();
+  late final List<ContentItem> _items = (widget.section?.items ?? widget.book.allItems).toList();
   late ContentStore _store;
   PageController? _pager;
   int _page = 0;
@@ -84,7 +92,7 @@ class _AdhkarReaderState extends State<AdhkarReader> {
     final item = _items[i];
     if (_finished(item)) {
       if (_finishedCount == _items.length) {
-        _allDone();
+        if (_items.length > 1) _allDone();
       } else {
         _goTo(_nextOpen(i));
       }
@@ -96,6 +104,8 @@ class _AdhkarReaderState extends State<AdhkarReader> {
       return;
     }
     HapticFeedback.mediumImpact();
+    // باب فيه دعاء واحد: الكارت بيبهت وخلاص، من غير شاشة «خلصت» على كل دعاء
+    if (_items.length == 1) return;
     if (_finishedCount == _items.length) {
       Analytics.action(widget.kind, 'complete');
       await Future.delayed(const Duration(milliseconds: 300));
@@ -107,7 +117,12 @@ class _AdhkarReaderState extends State<AdhkarReader> {
   }
 
   Future<void> _restart() async {
-    await _store.resetToday(widget.kind);
+    if (widget.section == null) {
+      await _store.resetToday(widget.kind);
+    } else {
+      // نصفّر الباب ده بس، مش حصن المسلم كله
+      await _store.resetItems(widget.kind, _items.map((i) => i.id));
+    }
     _sheetShown = false;
     _goTo(0);
   }
@@ -133,7 +148,8 @@ class _AdhkarReaderState extends State<AdhkarReader> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontFamily: dhikrFont, fontSize: 28, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text('${S.t('adhkar_completed')} ${S.t('f_${widget.kind}')}', style: const TextStyle(fontSize: 15)),
+            Text('${S.t('adhkar_completed')} ${widget.title}',
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
             const SizedBox(height: 20),
             Row(children: [
               Expanded(
@@ -189,9 +205,10 @@ class _AdhkarReaderState extends State<AdhkarReader> {
         final total = _items.length;
         final page = _page.clamp(0, total - 1);
         final item = _items[page];
-        final alertOn = prayer.adhkarAlert(widget.kind);
+        final alertOn = widget.hasReminder && prayer.adhkarAlert(widget.kind);
         return Scaffold(
           appBar: AppBar(
+            // اسم الباب طويل غالبًا، فبيظهر كامل تحت، وفوق اسم الكتاب
             title: Text(S.t('f_${widget.kind}')),
             actions: [
               IconButton(
@@ -231,22 +248,36 @@ class _AdhkarReaderState extends State<AdhkarReader> {
                     checked: _store.hideTashkeel,
                     child: Text(S.t('adhkar_hide_tashkeel')),
                   ),
-                  CheckedPopupMenuItem(
-                    key: const ValueKey('adhkar_alert'),
-                    value: 'alert',
-                    checked: alertOn,
-                    child:
-                        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(S.t('adhkar_remind')),
-                      Text(S.t('adhkar_remind_${widget.kind}_sub'),
-                          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                    ]),
-                  ),
+                  if (widget.hasReminder)
+                    CheckedPopupMenuItem(
+                      key: const ValueKey('adhkar_alert'),
+                      value: 'alert',
+                      checked: alertOn,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(S.t('adhkar_remind')),
+                            Text(S.t('adhkar_remind_${widget.kind}_sub'),
+                                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                          ]),
+                    ),
                 ],
               ),
             ],
           ),
           body: Column(children: [
+            if (widget.section != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+                child: Text(widget.section!.title,
+                    key: const ValueKey('adhkar_section_title'),
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontFamily: dhikrFont, fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.gold)),
+              ),
             _ProgressHeader(page: page, total: total, done: _finishedCount),
             Expanded(
               child: PageView.builder(
