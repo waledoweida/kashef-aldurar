@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/content/content.dart';
 import 'package:kashef_aldurar/content/content_store.dart';
@@ -15,7 +18,43 @@ const sampleBook = '''
 
 const sampleAdhkar = '{"source": "س", "morning": [{"id": 1, "text": "أ", "count": 3}], "evening": []}';
 
+int _ayahsBefore(int surah) {
+  final j = jsonDecode(File('assets/data/surahs.json').readAsStringSync()) as Map<String, dynamic>;
+  final list = (j['surahs'] as List).cast<Map<String, dynamic>>();
+  final key = list.first.keys.firstWhere((k) => k.toLowerCase().contains('ayah') || k.toLowerCase().contains('count'));
+  return list.take(surah - 1).fold(0, (a, s) => a + (s[key] as num).toInt());
+}
+
 void main() {
+  group('تنضيف وقت العرض', () {
+    test('حروف البسملة من خط المصحف بتتحوّل للبسملة بنصها من مصحف Tanzil، والأقواس لأقواس المصحف', () {
+      final first = File('assets/data/quran-uthmani.txt')
+          .readAsLinesSync()
+          .firstWhere((l) => l.trim().isNotEmpty && !l.startsWith('#'));
+      expect(basmala, first.split('|').last.trim());
+      expect(cleanSourceGlyphs('\uFB51 \uFB52 \uFB53 {قُلْ}. \uFB51\uFB52\uFB53 {قُلْ}'),
+          '$basmala \uFD3Fقُلْ\uFD3E. $basmala \uFD3Fقُلْ\uFD3E');
+      expect(cleanSourceGlyphs('نص عادي'), 'نص عادي');
+      final lines = File('assets/data/quran-uthmani.txt')
+          .readAsLinesSync()
+          .where((l) => l.trim().isNotEmpty && !l.startsWith('#'))
+          .toList();
+      expect(lines[_ayahsBefore(32)], alifLamMim);
+      expect(cleanSourceGlyphs('يَقْرَأُ {الـ%ـم%}تَنْزِيلَ'), 'يَقْرَأُ \uFD3F$alifLamMim\uFD3Eتَنْزِيلَ');
+    });
+
+    test('رموز خط الوورد بتتكتب كلام، والحواشي كل واحدة في سطر', () {
+      expect(cleanSourceGlyphs('يُعَوِّذُ الحَسَنَ وَالحُسَينَ ^ ((أُعِيذُكُمَا))'),
+          'يُعَوِّذُ الحَسَنَ وَالحُسَينَ رضي الله عنهما ((أُعِيذُكُمَا))');
+      expect(cleanSourceRef('كان \u00D7 إذا أراد. | () أبو داود، وحسّن ابن باز \u2018 إسناده، عائشة \u2019 قالت'),
+          'كان صلى الله عليه وسلم إذا أراد.\nأبو داود، وحسّن ابن باز رحمه الله إسناده، عائشة رضي الله عنها قالت');
+      expect(cleanSourceGlyphs('السَّائِلُ؟. \u202B\u202Cقُلْتُ'), 'السَّائِلُ؟. قُلْتُ');
+      expect(cleanSourceRef('البخاري، 1/ 82،، برقم، 794، والترمذي، برقم ،3443، وأبو داود، برقم ، وابن ماجه'),
+          'البخاري، 1/ 82، برقم 794، والترمذي، برقم 3443، وأبو داود، برقم ، وابن ماجه');
+    });
+  });
+
+
   group('قراءة الملفات', () {
     test('كتاب أبواب', () {
       final b = ContentRepo.parse('hisn', sampleBook);

@@ -48,6 +48,12 @@ flutter:
     - assets/data/hisn.json
     - assets/data/nawawi.json
   fonts:
+    # خط الأذكار والأحاديث (Amiri، SIL OFL، نفس الرخصة في assets/fonts/OFL.txt)
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
     # خط المصحف (SIL OFL، الرخصة في assets/fonts/OFL.txt)
     - family: AmiriQuran
       fonts:

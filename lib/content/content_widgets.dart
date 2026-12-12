@@ -13,7 +13,10 @@ import 'content_store.dart';
 class ContentLoader extends StatefulWidget {
   final String bookId;
   final Widget Function(BuildContext context, ContentBook book) builder;
-  const ContentLoader({super.key, required this.bookId, required this.builder});
+
+  /// لو الشاشة بتبني الـ Scaffold بتاعها جوّه builder، دي بتلفّ حالات التحميل والفراغ
+  final Widget Function(Widget child)? wrap;
+  const ContentLoader({super.key, required this.bookId, required this.builder, this.wrap});
 
   @override
   State<ContentLoader> createState() => _ContentLoaderState();
@@ -30,15 +33,16 @@ class _ContentLoaderState extends State<ContentLoader> {
 
   @override
   Widget build(BuildContext context) {
+    final wrap = widget.wrap ?? (Widget c) => c;
     final cached = ContentRepo.cached(widget.bookId);
-    if (cached != null) return cached.isEmpty ? const EmptyContent() : widget.builder(context, cached);
+    if (cached != null) return cached.isEmpty ? wrap(const EmptyContent()) : widget.builder(context, cached);
     return FutureBuilder<ContentBook>(
       future: _future,
       builder: (context, snap) {
-        if (snap.hasError) return const EmptyContent();
+        if (snap.hasError) return wrap(const EmptyContent());
         final book = snap.data;
-        if (book == null) return const Center(child: CircularProgressIndicator());
-        return book.isEmpty ? const EmptyContent() : widget.builder(context, book);
+        if (book == null) return wrap(const Center(child: CircularProgressIndicator()));
+        return book.isEmpty ? wrap(const EmptyContent()) : widget.builder(context, book);
       },
     );
   }
@@ -166,7 +170,7 @@ class ContentItemCard extends StatelessWidget {
                   Text(item.title, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
                   const SizedBox(height: 8),
                 ],
-                SelectableText(item.text, style: const TextStyle(fontSize: 20, height: 1.9)),
+                SelectableText(item.text, style: const TextStyle(fontFamily: dhikrFont, fontSize: 22, height: 1.9)),
                 if (item.virtue.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(item.virtue, style: TextStyle(fontSize: 14, height: 1.7, color: muted)),

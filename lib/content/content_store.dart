@@ -66,6 +66,23 @@ class ContentStore extends ChangeNotifier {
     }
   }
 
+  // إعدادات القراءة: حجم خط الذكر، وإخفاء التشكيل
+  static const minFont = 18.0;
+  static const maxFont = 44.0;
+  double get fontSize => (prefs.getDouble('content_font_size') ?? 26).clamp(minFont, maxFont);
+
+  Future<void> setFontSize(double v) async {
+    await prefs.setDouble('content_font_size', v.clamp(minFont, maxFont));
+    notifyListeners();
+  }
+
+  bool get hideTashkeel => prefs.getBool('content_hide_tashkeel') ?? false;
+
+  Future<void> setHideTashkeel(bool v) async {
+    await prefs.setBool('content_hide_tashkeel', v);
+    notifyListeners();
+  }
+
   // الحفظ (الأربعون النووية) والأبواب اللي خلصت (الدين الإسلامي): نفس الفكرة، مجموعة أرقام
   Set<String> marked(String book, String kind) => (prefs.getStringList('${kind}_$book') ?? const []).toSet();
   bool isMarked(String book, String kind, String id) => marked(book, kind).contains(id);
