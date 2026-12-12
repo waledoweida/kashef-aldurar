@@ -357,7 +357,7 @@ class _DhikrPage extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             Text(S.t('adhkar_takhreej'), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
             const SizedBox(height: 8),
-            SelectableText(item.source,
+            SelectableText(item.reference,
                 key: const ValueKey('adhkar_source_full'), style: const TextStyle(fontSize: 15, height: 1.8)),
           ]),
         ),
@@ -426,6 +426,41 @@ class _DhikrPage extends StatelessWidget {
                                       style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
                                   const SizedBox(height: 10),
                                 ],
+                                if (kind == 'evening' && item.eveningWording.isNotEmpty) ...[
+                                  Container(
+                                    key: ValueKey('evening_${item.id}'),
+                                    margin: const EdgeInsets.only(bottom: 16),
+                                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.navy.withValues(alpha: dark ? 0.35 : 0.06),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: AppColors.navy.withValues(alpha: dark ? 0.6 : 0.18)),
+                                    ),
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                      Row(children: [
+                                        Icon(Icons.nightlight_round,
+                                            size: 16, color: dark ? AppColors.goldLight : AppColors.navy),
+                                        const SizedBox(width: 6),
+                                        Text(S.t('adhkar_evening_say'),
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 13,
+                                                color: dark ? AppColors.goldLight : AppColors.navy)),
+                                      ]),
+                                      for (final w in item.eveningWording)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 6),
+                                          child: Text(store.hideTashkeel ? stripTashkeel(w) : w,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                  fontFamily: dhikrFont,
+                                                  fontSize: (store.fontSize * 0.8).roundToDouble(),
+                                                  height: 1.9,
+                                                  color: scheme.onSurface)),
+                                        ),
+                                    ]),
+                                  ),
+                                ],
                                 Text(
                                   text,
                                   key: ValueKey('dhikr_text_${item.id}'),
@@ -476,7 +511,7 @@ class _DhikrPage extends StatelessWidget {
                 child: Row(children: [
                   const SizedBox(width: 8),
                   Expanded(
-                    child: item.source.isEmpty
+                    child: item.reference.isEmpty
                         ? const SizedBox.shrink()
                         : InkWell(
                             key: ValueKey('source_${item.id}'),
@@ -484,7 +519,7 @@ class _DhikrPage extends StatelessWidget {
                             onTap: () => _showSource(context),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Text(item.source,
+                              child: Text(item.reference.replaceAll('\n', ' '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontSize: 12.5, color: muted)),

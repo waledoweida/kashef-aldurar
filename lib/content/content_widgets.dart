@@ -170,7 +170,7 @@ class ContentItemCard extends StatelessWidget {
                   Text(item.title, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold)),
                   const SizedBox(height: 8),
                 ],
-                SelectableText(item.text, style: const TextStyle(fontSize: 20, height: 1.9)),
+                SelectableText(item.text, style: const TextStyle(fontFamily: dhikrFont, fontSize: 22, height: 1.9)),
                 if (item.virtue.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(item.virtue, style: TextStyle(fontSize: 14, height: 1.7, color: muted)),

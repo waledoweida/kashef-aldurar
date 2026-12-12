@@ -88,6 +88,19 @@ void main() {
     expect(find.byKey(const ValueKey('adhkar_source_full')), findsOneWidget);
   });
 
+  testWidgets('أذكار المساء: صيغة المساء من حاشية الكتاب بتظهر في الكارت، ومش في التخريج', (tester) async {
+    const book = '{"source": "س", "morning": [], "evening": ['
+        '{"id": 1, "text": "أَصْبَحْنَا", "count": 1, "source": "وإذا أمسى قال: أمسينا. | () مسلم، 4/ 2088"}'
+        ']}';
+    ContentRepo.put(ContentRepo.parse('evening', book));
+    await pumpApp(tester);
+    await openFeature(tester, 'evening');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('evening_1')), findsOneWidget);
+    expect(find.text('أمسينا.'), findsOneWidget);
+    expect(find.text('مسلم، 4/ 2088'), findsOneWidget, reason: 'التخريج من غير سطر المساء');
+  });
+
   testWidgets('كتاب أبواب: الأبواب، والعناصر، والمفضّلة، والبحث', (tester) async {
     ContentRepo.put(ContentRepo.parse('hisn', sampleBook));
     await pumpApp(tester);

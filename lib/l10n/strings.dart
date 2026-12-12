@@ -462,6 +462,7 @@ class S {
     'adhkar_completed': {'ar': 'خلصت', 'en': 'You completed'},
     'adhkar_again': {'ar': 'من الأول', 'en': 'Again'},
     'adhkar_close': {'ar': 'تمام', 'en': 'Done'},
+    'adhkar_evening_say': {'ar': 'وفي المساء تقول', 'en': 'In the evening, say'},
     'adhkar_tap_hint': {'ar': 'دوس على الذكر أو العدّاد', 'en': 'Tap the text or the counter'},
 
     // المصحف
