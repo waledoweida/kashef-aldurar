@@ -25,6 +25,14 @@ class S {
     return '$n ${t(plural ? 'content_item_few' : 'content_item_one')}';
   }
 
+  /// «مرة واحدة» و«3 مرات» و«33 مرة»؛ في الإنجليزي «3 times»
+  static String repeatTimes(int n) {
+    if (!isAr) return n == 1 ? 'once' : '$n times';
+    if (n == 1) return 'مرة واحدة';
+    if (n == 2) return 'مرتين';
+    return '$n ${n >= 3 && n <= 10 ? 'مرات' : 'مرة'}';
+  }
+
   static const Map<String, Map<String, String>> all = {
     'app_name': {'ar': 'كاشف الدرر', 'en': 'Kashef Al-Durar'},
     'home_header': {'ar': 'المحتوى الديني', 'en': 'Religious Content'},
@@ -442,6 +450,20 @@ class S {
     'adhkar_remind_evening_sub': {'ar': 'بعد العصر بربع ساعة', 'en': '15 minutes after Asr'},
     'content_item_one': {'ar': 'عنصر', 'en': 'item'},
     'content_item_few': {'ar': 'عناصر', 'en': 'items'},
+    'adhkar_of': {'ar': 'من', 'en': 'of'},
+    'adhkar_finished': {'ar': 'خلصت', 'en': 'Done'},
+    'adhkar_prev': {'ar': 'الذكر اللي قبله', 'en': 'Previous'},
+    'adhkar_next': {'ar': 'الذكر اللي بعده', 'en': 'Next'},
+    'adhkar_font_larger': {'ar': 'كبّر الخط', 'en': 'Larger text'},
+    'adhkar_font_smaller': {'ar': 'صغّر الخط', 'en': 'Smaller text'},
+    'adhkar_hide_tashkeel': {'ar': 'خبّي التشكيل', 'en': 'Hide diacritics'},
+    'adhkar_takhreej': {'ar': 'التخريج', 'en': 'Reference'},
+    'adhkar_accept': {'ar': 'تقبّل الله منك', 'en': 'May Allah accept from you'},
+    'adhkar_completed': {'ar': 'خلصت', 'en': 'You completed'},
+    'adhkar_again': {'ar': 'من الأول', 'en': 'Again'},
+    'adhkar_close': {'ar': 'تمام', 'en': 'Done'},
+    'adhkar_evening_say': {'ar': 'وفي المساء تقول', 'en': 'In the evening, say'},
+    'adhkar_tap_hint': {'ar': 'دوس على الذكر أو العدّاد', 'en': 'Tap the text or the counter'},
 
     // المصحف
     'mushaf_continue': {'ar': 'كمّل من مكان ما وقفت', 'en': 'Continue where you stopped'},
