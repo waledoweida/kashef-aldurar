@@ -187,4 +187,47 @@ void main() {
           InheritanceProblem.musharraka);
     });
   });
+
+  group('الجدة لأب مع الأب (تصحيح على المصدر)', () {
+    // المصادر:
+    // «تسهيل الفرائض» لابن عثيمين، ص69: «فالأب يحجب الأجداد لأنهم من جنسه ولا يحجب الجدات لأنهن من غير جنسه».
+    // «تسهيل الفرائض» ص70: «كل من أدلى بواسطة حجبته تلك الواسطة، إلا الإخوة من الأم … وإلا الجدة أم الأب وأم الجد فإنها تدلي بهما وترث معهما».
+    // «الفرائض» للاحم، ص53: «فإن الأم تحجب الجدة، والأب يحجب الجد … وتشترك معهم في هذا الحكم الجدة أم الأب فإنها ترث مع ابنها الأب وقد أدلت به».
+    // (المكتبة الشاملة: shamela.ws/book/11095 ص69-70، shamela.ws/book/31238 ص53)
+    test('أب وجدة لأب وابن: الجدة سدس والأب سدس والباقي للابن', () {
+      final r = calc({Heir.father: 1, Heir.paternalGrandmother: 1, Heir.son: 1});
+      expectShare(r, Heir.paternalGrandmother, Frac(1, 6));
+      expectShare(r, Heir.father, Frac(1, 6));
+      expectShare(r, Heir.son, Frac(2, 3));
+      expect(r.blocked.containsKey(Heir.paternalGrandmother), isFalse);
+    });
+
+    test('أب وجدة لأب: الجدة سدس والباقي للأب', () {
+      final r = calc({Heir.father: 1, Heir.paternalGrandmother: 1});
+      expectShare(r, Heir.paternalGrandmother, Frac(1, 6));
+      expectShare(r, Heir.father, Frac(5, 6));
+    });
+
+    test('أب وجدة لأب وبنت', () {
+      final r = calc({Heir.father: 1, Heir.paternalGrandmother: 1, Heir.daughter: 1});
+      expectShare(r, Heir.daughter, Frac(1, 2));
+      expectShare(r, Heir.paternalGrandmother, Frac(1, 6));
+      expectShare(r, Heir.father, Frac(1, 3));
+    });
+
+    test('أب وجدة لأب وزوجة', () {
+      final r = calc({Heir.father: 1, Heir.paternalGrandmother: 1, Heir.wife: 1});
+      expectShare(r, Heir.wife, Frac(1, 4));
+      expectShare(r, Heir.paternalGrandmother, Frac(1, 6));
+      expectShare(r, Heir.father, Frac(7, 12));
+    });
+
+    test('الأم لسه بتحجب الجدة لأب، والجد لسه محجوب بالأب', () {
+      final r1 = calc({Heir.mother: 1, Heir.paternalGrandmother: 1});
+      expect(r1.blocked[Heir.paternalGrandmother], BlockReason.byMother);
+      final r2 = calc({Heir.father: 1, Heir.grandfather: 1, Heir.paternalGrandmother: 1});
+      expect(r2.blocked[Heir.grandfather], BlockReason.byFather);
+      expectShare(r2, Heir.paternalGrandmother, Frac(1, 6));
+    });
+  });
 }

@@ -32,7 +32,10 @@ class S {
     'language': {'ar': 'اللغة', 'en': 'Language'},
     'lang_ar': {'ar': 'العربي', 'en': 'Arabic'},
     'lang_en': {'ar': 'الإنجليزي', 'en': 'English'},
-    'coming_soon': {'ar': 'الميزة دي بنجهّزها وهتنزل قريب إن شاء الله', 'en': 'This feature is being prepared and will arrive soon'},
+    'coming_soon': {
+      'ar': 'الميزة دي بنجهّزها وهتنزل قريب إن شاء الله',
+      'en': 'This feature is being prepared and will arrive soon'
+    },
 
     // التحميل: نفس الجملة في كل مكان عشان المستخدم يعرف إيه اللي بيحصل
     'downloading': {'ar': 'بيتحمّل…', 'en': 'Downloading…'},
@@ -93,8 +96,15 @@ class S {
       'ar': 'شغالة. تقدر تقفل الشاشة أو تخرج من التطبيق وهتكمّل، والتحكم من الإشعار',
       'en': 'Playing. You can lock the screen or leave the app and it keeps going. Control it from the notification'
     },
+    'radio_listening': {'ar': 'بتسمع من', 'en': 'Listening for'},
+    'radio_sleep': {'ar': 'إيقاف تلقائي بعد', 'en': 'Stop automatically after'},
+    'radio_sleep_left': {'ar': 'هتقف بعد', 'en': 'Stops in'},
+    'radio_sleep_cancel': {'ar': 'إلغاء', 'en': 'Cancel'},
+    'radio_sleep_15': {'ar': '15 دقيقة', 'en': '15 min'},
+    'radio_sleep_30': {'ar': '30 دقيقة', 'en': '30 min'},
+    'radio_sleep_60': {'ar': 'ساعة', 'en': '1 hour'},
     'radio_not_set': {'ar': 'رابط الإذاعة لسه ما اتحطش', 'en': 'Radio link is not set yet'},
-      'f_prayer': {'ar': 'مواقيت الصلاة', 'en': 'Prayer Times'},
+    'f_prayer': {'ar': 'مواقيت الصلاة', 'en': 'Prayer Times'},
     'f_prayer_sub': {'ar': 'الأذان والعدّ التنازلي', 'en': 'Adhan and countdown'},
     'tasbeeh_today': {'ar': 'النهارده', 'en': 'Today'},
     'tasbeeh_rounds': {'ar': 'دورات', 'en': 'Rounds'},
@@ -126,25 +136,41 @@ class S {
     'zakat_calc': {'ar': 'احسب', 'en': 'Calculate'},
     'zakat_reset': {'ar': 'امسح', 'en': 'Clear'},
     'zakat_due': {'ar': 'الزكاة المستحقة (2.5%)', 'en': 'Zakat due (2.5%)'},
-    'zakat_not_due': {'ar': 'مالك لسه ماوصلش النصاب، فمفيش زكاة', 'en': 'Your wealth is below the nisab, so no zakat is due'},
+    'zakat_not_due': {
+      'ar': 'مالك لسه ماوصلش النصاب، فمفيش زكاة',
+      'en': 'Your wealth is below the nisab, so no zakat is due'
+    },
     'zakat_total': {'ar': 'مجموع مالك', 'en': 'Your total'},
     'zakat_nisab': {'ar': 'النصاب', 'en': 'Nisab'},
-    'zakat_need_gold_price': {'ar': 'اكتب سعر جرام الدهب عشان نعرف النصاب', 'en': 'Enter the gold price to work out the nisab'},
-    'zakat_need_silver_price': {'ar': 'اكتب سعر جرام الفضة عشان نعرف النصاب', 'en': 'Enter the silver price to work out the nisab'},
+    'zakat_need_gold_price': {
+      'ar': 'اكتب سعر جرام الدهب عشان نعرف النصاب',
+      'en': 'Enter the gold price to work out the nisab'
+    },
+    'zakat_need_silver_price': {
+      'ar': 'اكتب سعر جرام الفضة عشان نعرف النصاب',
+      'en': 'Enter the silver price to work out the nisab'
+    },
     'zakat_need_metal_price': {
       'ar': 'كتبت دهب أو فضة من غير سعرهم، اكتب السعر عشان نحسب قيمتهم',
       'en': 'You entered gold or silver without its price. Enter the price to value it'
     },
-    'zakat_invalid': {'ar': 'فيه رقم مش مظبوط، اتأكد من الخانات', 'en': 'One of the numbers isn\'t valid. Check the fields'},
+    'zakat_invalid': {
+      'ar': 'فيه رقم مش مظبوط، اتأكد من الخانات',
+      'en': 'One of the numbers isn\'t valid. Check the fields'
+    },
     'zakat_notes': {
-      'ar': 'الزكاة بتجب لما المال يوصل النصاب ويعدّي عليه سنة هجرية كاملة. الحاسبة للاسترشاد، ولو عندك ديون أو أسهم أو حالة خاصة اسأل أهل العلم.',
-      'en': 'Zakat is due when wealth reaches the nisab and a full lunar year passes on it. This is a guide; for debts, shares or special cases, ask a scholar.'
+      'ar':
+          'الزكاة بتجب لما المال يوصل النصاب ويعدّي عليه سنة هجرية كاملة. الحاسبة للاسترشاد، ولو عندك ديون أو أسهم أو حالة خاصة اسأل أهل العلم.',
+      'en':
+          'Zakat is due when wealth reaches the nisab and a full lunar year passes on it. This is a guide; for debts, shares or special cases, ask a scholar.'
     },
     'inheritance_title': {'ar': 'حاسبة المواريث', 'en': 'Inheritance calculator'},
     'inheritance_sub': {'ar': 'الفروض والتعصيب والعول والرد', 'en': 'Shares, residue, awl and radd'},
     'inh_disclaimer': {
-      'ar': 'الحاسبة للاسترشاد وبتغطي الورثة المشهورين بس. قبل ما تقسم تركة فعلًا اعرض المسألة على مختص في المواريث، خصوصًا لو فيه وصية أو دين أو ذوي أرحام.',
-      'en': 'This is a guide and covers the common heirs only. Before dividing a real estate, show the case to an inheritance specialist, especially if there is a will, a debt or distant relatives.'
+      'ar':
+          'الحاسبة للاسترشاد وبتغطي الورثة المشهورين بس. قبل ما تقسم تركة فعلًا اعرض المسألة على مختص في المواريث، خصوصًا لو فيه وصية أو دين أو ذوي أرحام.',
+      'en':
+          'This is a guide and covers the common heirs only. Before dividing a real estate, show the case to an inheritance specialist, especially if there is a will, a debt or distant relatives.'
     },
     'inh_estate': {'ar': 'التركة (اختياري)', 'en': 'Estate (optional)'},
     'inh_estate_hint': {
@@ -218,11 +244,13 @@ class S {
     },
     'inh_problem_grandfatherWithSiblings': {
       'ar': 'الجد مع الإخوة مسألة فيها خلاف مشهور بين العلماء، فمابنحسبهاش. اسأل مختص.',
-      'en': 'A grandfather with brothers and sisters is a case scholars differ on, so we don\'t calculate it. Ask a specialist.'
+      'en':
+          'A grandfather with brothers and sisters is a case scholars differ on, so we don\'t calculate it. Ask a specialist.'
     },
     'inh_problem_musharraka': {
       'ar': 'دي المسألة المشرّكة، وفيها خلاف مشهور بين العلماء، فمابنحسبهاش. اسأل مختص.',
-      'en': 'This is the shared case (al-mushtaraka), which scholars differ on, so we don\'t calculate it. Ask a specialist.'
+      'en':
+          'This is the shared case (al-mushtaraka), which scholars differ on, so we don\'t calculate it. Ask a specialist.'
     },
 
     // المواقيت
@@ -246,7 +274,10 @@ class S {
     'next_prayer': {'ar': 'الصلاة الجاية', 'en': 'Next prayer'},
     'adhan_title': {'ar': 'حان الآن موعد أذان', 'en': 'It is time for'},
     'adhan_alerts': {'ar': 'تنبيه الأذان', 'en': 'Adhan alerts'},
-    'adhan_alerts_sub': {'ar': 'تنبيه في وقت كل صلاة حتى والتطبيق مقفول', 'en': 'An alert at each prayer, even when the app is closed'},
+    'adhan_alerts_sub': {
+      'ar': 'تنبيه في وقت كل صلاة حتى والتطبيق مقفول',
+      'en': 'An alert at each prayer, even when the app is closed'
+    },
     'adhan_voice': {'ar': 'صوت الأذان', 'en': 'Adhan voice'},
     'adhan_stop': {'ar': 'إيقاف الأذان', 'en': 'Stop adhan'},
     'voice_system': {'ar': 'صوت الإشعارات العادي', 'en': 'Default notification sound'},
@@ -254,7 +285,10 @@ class S {
     'voice_makkah': {'ar': 'الحرم المكي', 'en': 'Makkah'},
     'voice_makkah_sub': {'ar': 'تسجيل من المسجد الحرام بمكة المكرمة', 'en': 'Recorded at the Grand Mosque in Makkah'},
     'voice_madinah': {'ar': 'المسجد النبوي', 'en': 'Madinah'},
-    'voice_madinah_sub': {'ar': 'تسجيل من المسجد النبوي بالمدينة المنورة', 'en': "Recorded at the Prophet's Mosque in Madinah"},
+    'voice_madinah_sub': {
+      'ar': 'تسجيل من المسجد النبوي بالمدينة المنورة',
+      'en': "Recorded at the Prophet's Mosque in Madinah"
+    },
     'voice_calm': {'ar': 'أذان هادئ', 'en': 'Calm adhan'},
     'voice_calm_sub': {'ar': 'صوت خاشع وهادئ', 'en': 'A soft, calm voice'},
     'voice_aaqib': {'ar': 'عاقب عزيز', 'en': 'Aaqib Azeez'},
@@ -267,7 +301,8 @@ class S {
     'voice_stop': {'ar': 'إيقاف', 'en': 'Stop'},
     'voice_note': {
       'ar': 'الأذان بيشتغل بصوت الإشعارات، فبيحترم وضع الصامت. وتقدر توقفه من زرار «إيقاف الأذان» في الإشعار.',
-      'en': 'The adhan plays as a notification, so silent mode mutes it. Tap "Stop adhan" on the notification to stop it.',
+      'en':
+          'The adhan plays as a notification, so silent mode mutes it. Tap "Stop adhan" on the notification to stop it.',
     },
     'voice_none': {
       'ar': 'أصوات المؤذنين بتتضاف وقت بناء النسخة، والنسخة دي مفيهاش أصوات، فالأذان بصوت الإشعارات العادي.',
@@ -279,7 +314,10 @@ class S {
       'en': 'All recordings are from Wikimedia Commons under free licences. File, author and licence:',
     },
     'pinned_bar': {'ar': 'إشعار ثابت بالمواقيت', 'en': 'Pinned prayer bar'},
-    'pinned_bar_sub': {'ar': 'الصلاة الجاية دايمًا قدامك في الإشعارات', 'en': 'Next prayer always in your notifications'},
+    'pinned_bar_sub': {
+      'ar': 'الصلاة الجاية دايمًا قدامك في الإشعارات',
+      'en': 'Next prayer always in your notifications'
+    },
     'calc_method': {'ar': 'طريقة الحساب', 'en': 'Calculation method'},
     'hanafi_asr': {'ar': 'العصر على المذهب الحنفي', 'en': 'Hanafi Asr'},
     'method_egypt': {'ar': 'الهيئة المصرية العامة للمساحة', 'en': 'Egyptian General Authority of Survey'},
@@ -292,16 +330,28 @@ class S {
     'loc_detect': {'ar': 'حدد مكاني', 'en': 'Locate me'},
     'loc_pick': {'ar': 'اختار مدينة', 'en': 'Pick a city'},
     'loc_current': {'ar': 'مكاني الحالي', 'en': 'My location'},
-    'loc_gps_off': {'ar': 'شغّل الـ GPS في الموبايل وجرّب تاني، أو اختار مدينتك', 'en': 'Turn on GPS and try again, or pick your city'},
-    'loc_denied': {'ar': 'إذن المكان مقفول. اختار مدينتك من القائمة', 'en': 'Location permission is off. Pick your city from the list'},
-    'loc_failed': {'ar': 'معرفناش نحدد مكانك، اختار مدينتك من القائمة', 'en': 'Could not find your location — pick your city'},
+    'loc_gps_off': {
+      'ar': 'شغّل الـ GPS في الموبايل وجرّب تاني، أو اختار مدينتك',
+      'en': 'Turn on GPS and try again, or pick your city'
+    },
+    'loc_denied': {
+      'ar': 'إذن المكان مقفول. اختار مدينتك من القائمة',
+      'en': 'Location permission is off. Pick your city from the list'
+    },
+    'loc_failed': {
+      'ar': 'معرفناش نحدد مكانك، اختار مدينتك من القائمة',
+      'en': 'Could not find your location — pick your city'
+    },
 
     // القرآن الكريم (صوت)
     'quran_reciter': {'ar': 'القارئ', 'en': 'Reciter'},
     'quran_tab_read': {'ar': 'المصحف', 'en': 'Mushaf'},
     'quran_tab_listen': {'ar': 'الاستماع', 'en': 'Listen'},
     'mushaf_play': {'ar': 'شغّل التلاوة', 'en': 'Play recitation'},
-    'mushaf_tap_hint': {'ar': 'دوس على أي آية عشان التلاوة تبدأ منها', 'en': 'Tap any ayah to start the recitation from it'},
+    'mushaf_tap_hint': {
+      'ar': 'دوس على أي آية عشان التلاوة تبدأ منها',
+      'en': 'Tap any ayah to start the recitation from it'
+    },
     'quran_pick_reciter': {'ar': 'اختار القارئ', 'en': 'Choose a reciter'},
     'quran_ayah': {'ar': 'الآية', 'en': 'Ayah'},
     'quran_ayah_one': {'ar': 'آية', 'en': 'ayah'},
@@ -321,7 +371,10 @@ class S {
     'quran_surahs_saved': {'ar': 'سورة متحمّلة', 'en': 'surahs saved'},
     'quran_delete': {'ar': 'امسح', 'en': 'Delete'},
     'quran_delete_reciter': {'ar': 'امسح كل تلاوات القارئ ده', 'en': 'Delete everything for this reciter'},
-    'quran_delete_confirm': {'ar': 'متأكد إنك عايز تمسح؟ هتحتاج نت عشان تحمّل تاني.', 'en': 'Delete? You will need internet to download again.'},
+    'quran_delete_confirm': {
+      'ar': 'متأكد إنك عايز تمسح؟ هتحتاج نت عشان تحمّل تاني.',
+      'en': 'Delete? You will need internet to download again.'
+    },
     'cancel': {'ar': 'لأ', 'en': 'Cancel'},
     'quran_resume': {'ar': 'كمّل من آخر مكان', 'en': 'Continue where you left off'},
     'quran_play': {'ar': 'تشغيل', 'en': 'Play'},
@@ -342,7 +395,10 @@ class S {
       'ar': 'التحميل وقف عشان مفيش نت. اللي اتحمّل محفوظ، وصّل النت وكمّل.',
       'en': 'The download stopped because there is no internet. What finished is saved — reconnect to continue.'
     },
-    'audio_unavailable': {'ar': 'الصوت مش متاح على الجهاز ده دلوقتي', 'en': 'Audio is not available on this device right now'},
+    'audio_unavailable': {
+      'ar': 'الصوت مش متاح على الجهاز ده دلوقتي',
+      'en': 'Audio is not available on this device right now'
+    },
     'quran_sources': {
       'ar': 'التلاوات: EveryAyah.com — فهرس السور: Tanzil.net',
       'en': 'Recitations: EveryAyah.com — Surah index: Tanzil.net'
@@ -397,7 +453,10 @@ class S {
     'mushaf_juz': {'ar': 'الجزء', 'en': 'Juz'},
     'mushaf_mode_pages': {'ar': 'قلّب الصفحات للجنب', 'en': 'Turn pages sideways'},
     'mushaf_mode_scroll': {'ar': 'قلّب الصفحات لتحت', 'en': 'Scroll pages down'},
-    'mushaf_error': {'ar': 'ملف المصحف فيه مشكلة، ابعتلنا عشان نصلحه', 'en': 'The Mushaf file has a problem. Please report it so we can fix it'},
+    'mushaf_error': {
+      'ar': 'ملف المصحف فيه مشكلة، ابعتلنا عشان نصلحه',
+      'en': 'The Mushaf file has a problem. Please report it so we can fix it'
+    },
     'mushaf_source': {
       'ar': 'نص المصحف من مشروع تنزيل (tanzil.net) بالرسم العثماني، من غير أي تعديل',
       'en': 'Quran text from the Tanzil Project (tanzil.net), Uthmani script, unmodified'
