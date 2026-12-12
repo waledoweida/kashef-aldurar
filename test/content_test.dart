@@ -149,6 +149,14 @@ void main() {
       expect(store.done('morning', '1'), 0);
     });
 
+    test('تصفير باب واحد من حصن المسلم بيسيب باقي الأبواب', () async {
+      await store.tap('hisn', '1.1', 3);
+      await store.tap('hisn', '2.1', 1);
+      await store.resetItems('hisn', ['1.1', '1.2']);
+      expect(store.done('hisn', '1.1'), 0);
+      expect(store.done('hisn', '2.1'), 1);
+    });
+
     test('الحفظ والأبواب اللي خلصت', () async {
       await store.setMarked('nawawi', 'memorized', '3', true);
       await store.setMarked('nawawi', 'memorized', '3', true);

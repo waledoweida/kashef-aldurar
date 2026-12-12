@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../l10n/strings.dart';
 import '../services/analytics.dart';
 import '../theme.dart';
+import 'adhkar_screen.dart';
 import 'content.dart';
 import 'content_widgets.dart';
 
@@ -102,7 +103,8 @@ class _BookScreenState extends State<BookScreen> {
           if (_query.trim().isNotEmpty) return _Results(book: book, query: _query, options: _opts);
           // كتاب بباب واحد (زي الأربعين) بيعرض العناصر على طول
           if (book.sections.length == 1) {
-            return _ItemList(bookId: book.id, section: book.sections.first, options: _opts, footer: SourceFooter(book: book));
+            return _ItemList(
+                bookId: book.id, section: book.sections.first, options: _opts, footer: SourceFooter(book: book));
           }
           return _SectionList(book: book, options: _opts);
         },
@@ -145,7 +147,10 @@ class _SectionList extends StatelessWidget {
                 subtitle: Text(S.itemCount(s.items.length)),
                 trailing: const Icon(Icons.chevron_left_rounded),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => SectionScreen(bookId: book.id, section: s, options: options),
+                  // الأبواب اللي فيها أذكار بعدّاد (حصن المسلم) بتتقرا زي أذكار الصباح: دعاء في الصفحة
+                  builder: (_) => options.counters
+                      ? AdhkarReader(kind: book.id, book: book, section: s)
+                      : SectionScreen(bookId: book.id, section: s, options: options),
                 )),
               ),
             );
@@ -292,7 +297,10 @@ class FavoritesScreen extends StatelessWidget {
         builder: (context, book) => ListenableBuilder(
           listenable: store,
           builder: (context, _) {
-            final items = [for (final i in book.allItems) if (store.isFavorite(bookId, i.id)) i];
+            final items = [
+              for (final i in book.allItems)
+                if (store.isFavorite(bookId, i.id)) i
+            ];
             if (items.isEmpty) {
               return Center(
                 key: const ValueKey('favorites_empty'),
