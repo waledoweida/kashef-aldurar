@@ -33,12 +33,15 @@ object PrayerAlarms {
     const val KEY_PINNED = "pr_pinned"
     const val KEY_ADHKAR_M = "adhkar_m"
     const val KEY_ADHKAR_E = "adhkar_e"
+    const val KEY_ADHKAR_S = "adhkar_s"
+    private const val KEY_ADHKAR_LAST = "adhkar_last"
     const val KEY_ADHKAR_TITLES = "adhkar_titles"
     const val ACTION_FIRE = "com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"
     private const val PINNED_ID = 7070
     const val ADHAN_ID = 7071
     private const val ADHKAR_M_ID = 7072
     private const val ADHKAR_E_ID = 7073
+    private const val ADHKAR_S_ID = 7074
 
     // تذكير الأذكار: الصباح بعد الفجر بنص ساعة، والمساء بعد العصر بربع ساعة
     private const val MORNING_AFTER_FAJR = 30 * 60_000L
@@ -59,22 +62,28 @@ object PrayerAlarms {
         return null
     }
 
-    /** أقرب تذكير أذكار مفعّل بعد [after] (null لو الاتنين مقفولين) */
-    fun nextAdhkar(c: Context, after: Long = System.currentTimeMillis()): Next? {
+    /** كل التذكيرات المفعّلة في الأيام المحفوظة مترتبة بالوقت: أذكار الصباح والمساء والصلاة على النبي */
+    private fun allAdhkar(c: Context): List<Next> {
         val p = KashefNative.prefs(c)
         val m = p.getBoolean(KEY_ADHKAR_M, false)
         val e = p.getBoolean(KEY_ADHKAR_E, false)
-        if (!m && !e) return null
+        val s = p.getBoolean(KEY_ADHKAR_S, false)
+        if (!m && !e && !s) return emptyList()
         val days = try { JSONArray(p.getString(KEY_DAYS, "[]")) } catch (_: Exception) { JSONArray() }
+        val list = mutableListOf<Next>()
         for (i in 0 until days.length()) {
             val d = days.getJSONObject(i)
-            val list = mutableListOf<Next>()
             if (m && d.optLong("fajr", 0) > 0) list.add(Next("morning", d.getLong("fajr") + MORNING_AFTER_FAJR))
             if (e && d.optLong("asr", 0) > 0) list.add(Next("evening", d.getLong("asr") + EVENING_AFTER_ASR))
-            for (n in list.sortedBy { it.at }) if (n.at > after) return n
+            // وقت تذكير الصلاة على النبي بيوصل جاهز من Dart في كل يوم (المفتاح salawat)
+            if (s && d.optLong("salawat", 0) > 0) list.add(Next("salawat", d.getLong("salawat")))
         }
-        return null
+        return list.sortedBy { it.at }
     }
+
+    /** أقرب تذكير مفعّل بعد [after] (null لو كلهم مقفولين) */
+    fun nextAdhkar(c: Context, after: Long = System.currentTimeMillis()): Next? =
+        allAdhkar(c).firstOrNull { it.at > after }
 
     private fun adhkarTitle(c: Context, kind: String): String =
         try { JSONObject(KashefNative.prefs(c).getString(KEY_ADHKAR_TITLES, "{}")!!).optString(kind, "") } catch (_: Exception) { "" }
@@ -144,10 +153,19 @@ object PrayerAlarms {
             val title = "${p.getString(KEY_TITLE, "")} ${name(c, due.key)}".trim()
             KashefNative.showAdhan(c, ADHAN_ID, title, p.getString(KEY_PLACE, "") ?: "")
         }
-        val adhkar = nextAdhkar(c, System.currentTimeMillis() - 120_000)
-        if (adhkar != null && adhkar.at <= System.currentTimeMillis() + 60_000) {
-            val id = if (adhkar.key == "morning") ADHKAR_M_ID else ADHKAR_E_ID
-            KashefNative.show(c, KashefNative.CH_GENERAL, id, adhkarTitle(c, adhkar.key), "")
+        // كل تذكير وقته جه (ممكن اتنين في نفس الدقيقة لو المستخدم اختار وقت قريب من أذكار الصباح أو المساء)
+        // KEY_ADHKAR_LAST: آخر تذكير اتعرض، عشان تذكيرين بينهم دقيقة ونص مايطلعش الأول مرتين
+        val now = System.currentTimeMillis()
+        val from = maxOf(now - 120_000, p.getLong(KEY_ADHKAR_LAST, 0))
+        val dueAdhkar = allAdhkar(c).filter { it.at > from && it.at <= now + 60_000 }
+        if (dueAdhkar.isNotEmpty()) p.edit().putLong(KEY_ADHKAR_LAST, dueAdhkar.last().at).apply()
+        for (a in dueAdhkar) {
+            val id = when (a.key) {
+                "morning" -> ADHKAR_M_ID
+                "evening" -> ADHKAR_E_ID
+                else -> ADHKAR_S_ID
+            }
+            KashefNative.show(c, KashefNative.CH_GENERAL, id, adhkarTitle(c, a.key), "")
         }
         refresh(c)
     }

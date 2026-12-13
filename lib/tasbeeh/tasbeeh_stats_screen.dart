@@ -44,7 +44,7 @@ class _TasbeehStatsScreenState extends State<TasbeehStatsScreen> {
             children: [
               _filter(s),
               const SizedBox(height: 12),
-              _Hero(
+              StatsHero(
                 title: _id == null ? S.t('tasbeeh_all_dhikr') : dhikrLabel(s.byId(_id!)!),
                 today: s.count(StatsPeriod.today, id: _id),
                 total: total,
@@ -133,7 +133,7 @@ class _TasbeehStatsScreenState extends State<TasbeehStatsScreen> {
 
   Widget _chart(TasbeehStore s) {
     final values = s.daily(_days, id: _id);
-    return _Section(
+    return StatsSection(
       title: S.t('tasbeeh_daily'),
       trailing: SegmentedButton<int>(
         key: const ValueKey('stats_days'),
@@ -146,7 +146,7 @@ class _TasbeehStatsScreenState extends State<TasbeehStatsScreen> {
         selected: {_days},
         onSelectionChanged: (v) => setState(() => _days = v.first),
       ),
-      child: SizedBox(height: 170, child: _Bars(values: values)),
+      child: SizedBox(height: 170, child: DailyBars(values: values)),
     );
   }
 
@@ -154,7 +154,7 @@ class _TasbeehStatsScreenState extends State<TasbeehStatsScreen> {
     final rows = s.ranking(_rank);
     final top = rows.isEmpty ? 1 : rows.first.$2;
     final sum = rows.fold<int>(0, (a, r) => a + r.$2);
-    return _Section(
+    return StatsSection(
       title: S.t('tasbeeh_top'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Wrap(spacing: 6, runSpacing: 4, children: [
@@ -185,13 +185,16 @@ class _TasbeehStatsScreenState extends State<TasbeehStatsScreen> {
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  if (d.custom) const Padding(
-                    padding: EdgeInsetsDirectional.only(end: 4),
-                    child: Icon(Icons.person_rounded, size: 14, color: AppColors.textMuted),
-                  ),
+                  if (d.custom)
+                    const Padding(
+                      padding: EdgeInsetsDirectional.only(end: 4),
+                      child: Icon(Icons.person_rounded, size: 14, color: AppColors.textMuted),
+                    ),
                   Expanded(
                       child: Text(dhikrLabel(d),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700))),
                   Text(formatCount(n), style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(width: 6),
                   SizedBox(
@@ -217,10 +220,16 @@ class _TasbeehStatsScreenState extends State<TasbeehStatsScreen> {
 }
 
 /// كارت فوق: النهارده كبير، وجنبه الإجمالي والأيام المتتالية وأحسن يوم
-class _Hero extends StatelessWidget {
+class StatsHero extends StatelessWidget {
   final String title;
   final int today, total, streak, best;
-  const _Hero({required this.title, required this.today, required this.total, required this.streak, required this.best});
+  const StatsHero(
+      {super.key,
+      required this.title,
+      required this.today,
+      required this.total,
+      required this.streak,
+      required this.best});
 
   @override
   Widget build(BuildContext context) {
@@ -274,11 +283,11 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
+class StatsSection extends StatelessWidget {
   final String title;
   final Widget? trailing;
   final Widget child;
-  const _Section({required this.title, this.trailing, required this.child});
+  const StatsSection({super.key, required this.title, this.trailing, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -303,9 +312,9 @@ const _arDays = ['إتنين', 'تلات', 'أربع', 'خميس', 'جمعة', '
 const _enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// أعمدة العدّ يوم بيوم. عمود النهارده دهبي، والأيام بتمشي من القديم للنهارده في اتجاه القراية
-class _Bars extends StatelessWidget {
+class DailyBars extends StatelessWidget {
   final List<int> values;
-  const _Bars({required this.values});
+  const DailyBars({super.key, required this.values});
 
   @override
   Widget build(BuildContext context) {

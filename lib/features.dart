@@ -25,6 +25,7 @@ const features = <Feature>[
   Feature('morning', Icons.wb_sunny_rounded),
   Feature('evening', Icons.nightlight_round),
   Feature('tasbeeh', Icons.touch_app_rounded),
+  Feature('salawat', Icons.auto_awesome_rounded),
   Feature('nawawi', Icons.import_contacts_rounded),
   Feature('calculator', Icons.calculate_rounded),
   Feature('hisn', Icons.verified_user_rounded),
