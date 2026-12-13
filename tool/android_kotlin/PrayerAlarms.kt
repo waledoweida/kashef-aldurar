@@ -196,6 +196,7 @@ class TasbeehWidgetProvider : AppWidgetProvider() {
         const val KEY_MINE = "tb_mine"
         const val KEY_ALL = "tb_all"
         const val KEY_LABEL = "tb_label"
+        const val KEY_SUB = "tb_sub"
 
         fun updateAll(c: Context) {
             val m = AppWidgetManager.getInstance(c)
@@ -205,7 +206,9 @@ class TasbeehWidgetProvider : AppWidgetProvider() {
             val v = RemoteViews(c.packageName, R.layout.widget_tasbeeh)
             v.setTextViewText(R.id.wt_label, p.getString(KEY_LABEL, "") ?: "")
             v.setTextViewText(R.id.wt_all, String.format(Locale.US, "%,d", p.getLong(KEY_ALL, 0)))
-            v.setTextViewText(R.id.wt_mine, String.format(Locale.US, "%,d", p.getLong(KEY_MINE, 0)))
+            // السطر الصغير: نص جاهز من التطبيق (زي «من الأول 1,234»)، ولو مفيش يبقى الرقم لوحده
+            val sub = p.getString(KEY_SUB, "") ?: ""
+            v.setTextViewText(R.id.wt_mine, sub.ifEmpty { String.format(Locale.US, "%,d", p.getLong(KEY_MINE, 0)) })
             v.setOnClickPendingIntent(R.id.wt_root, PrayerAlarms.openApp(c))
             m.updateAppWidget(ids, v)
         }

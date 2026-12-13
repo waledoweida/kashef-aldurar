@@ -53,8 +53,8 @@ class KashefNative {
   static Future<void> stopAdhanPreview() => _call('stopAdhanPreview');
 
   /// إجمالي السبحة للويدجت (بيتعرض حتى والتطبيق مقفول)
-  static Future<void> setTasbeehWidget({required int mine, required int all, required String label}) =>
-      _call('setTasbeehWidget', {'mine': mine, 'all': all, 'label': label});
+  static Future<void> setTasbeehWidget({required int mine, required int all, required String label, String sub = ''}) =>
+      _call('setTasbeehWidget', {'mine': mine, 'all': all, 'label': label, 'sub': sub});
 
   /// إشعار فوري (رسالة FCM وصلت والتطبيق مفتوح: Firebase مابيعرضهاش لوحده في الحالة دي)
   static Future<void> showNotification(String title, String body) =>
