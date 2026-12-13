@@ -132,9 +132,33 @@ class S {
     'zakat_silver_grams': {'ar': 'الفضة (بالجرام)', 'en': 'Silver (grams)'},
     'zakat_prices': {'ar': 'أسعار النهارده', 'en': 'Today\'s prices'},
     'zakat_prices_hint': {
-      'ar': 'اكتب سعر الجرام بنفس العملة اللي كتبت بيها الفلوس',
-      'en': 'Enter the price per gram in the same currency as your money'
+      'ar': 'بنجيب سعر السوق أوتوماتيك بالعملة اللي تختارها، وتقدر تعدّله لسعر محل الصاغة',
+      'en': 'We fetch the market price in the currency you pick, and you can change it to your jeweller\'s price'
     },
+    'zakat_gold_title': {'ar': 'الدهب', 'en': 'Gold'},
+    'zakat_gold_intro': {
+      'ar': 'لو عندك أكتر من عيار، أضف كل عيار ووزنه',
+      'en': 'If you own more than one karat, add each karat and its weight'
+    },
+    'zakat_grams': {'ar': 'الوزن بالجرام', 'en': 'Weight (grams)'},
+    'zakat_add_karat': {'ar': 'أضف عيار تاني', 'en': 'Add another karat'},
+    'zakat_remove_karat': {'ar': 'شيل العيار ده', 'en': 'Remove this karat'},
+    'zakat_karat_price': {'ar': 'سعر جرام عيار', 'en': 'Price of 1g of karat'},
+    'zakat_karat_derived': {
+      'ar': 'لو سبتها فاضية بنحسبها من سعر عيار 24',
+      'en': 'Leave it empty to work it out from the 24k price'
+    },
+    'zakat_currency': {'ar': 'العملة', 'en': 'Currency'},
+    'zakat_prices_loading': {'ar': 'بنجيب أسعار النهارده…', 'en': 'Getting today\'s prices…'},
+    'zakat_prices_auto': {'ar': 'سعر السوق العالمي', 'en': 'World market price'},
+    'zakat_prices_manual': {'ar': 'انت كاتب الأسعار بنفسك', 'en': 'You entered the prices yourself'},
+    'zakat_prices_failed': {
+      'ar': 'ماقدرناش نجيب الأسعار دلوقتي، اكتبها بنفسك',
+      'en': 'Couldn\'t get prices right now. Enter them yourself'
+    },
+    'zakat_prices_refresh': {'ar': 'سعر السوق', 'en': 'Market price'},
+    'zakat_gold_value': {'ar': 'قيمة الدهب', 'en': 'Gold value'},
+    'zakat_pure_grams': {'ar': 'جرام خالص', 'en': 'g pure'},
     'zakat_gold_price': {'ar': 'سعر جرام الدهب عيار 24', 'en': 'Price of 1g of 24k gold'},
     'zakat_silver_price': {'ar': 'سعر جرام الفضة', 'en': 'Price of 1g of silver'},
     'zakat_suggested': {'ar': 'سعر استرشادي:', 'en': 'Guide price:'},
