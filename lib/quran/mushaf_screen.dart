@@ -41,7 +41,7 @@ class MushafPrefs {
 
   Future<void> savePage(int p) => prefs.setInt('mushaf_page', p);
 
-  double get fontSize => prefs.getDouble('mushaf_font') ?? 24;
+  double get fontSize => prefs.getDouble('mushaf_font') ?? 26;
   Future<void> setFontSize(double v) => prefs.setDouble('mushaf_font', v);
 
   MushafMode get mode => prefs.getString('mushaf_mode') == 'scroll' ? MushafMode.scroll : MushafMode.pages;
@@ -133,7 +133,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
   final rec = Recitation.instance;
   late int _page = widget.page.clamp(1, Mushaf.pageCount);
   MushafPrefs? _prefs;
-  double _font = 24;
+  double _font = 26;
   MushafMode _mode = MushafMode.pages;
   Mushaf? _m;
 
@@ -334,6 +334,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     return false;
   }
 
+  bool get _dark => Theme.of(context).brightness == Brightness.dark;
+
   @override
   Widget build(BuildContext context) {
     final m = _m;
@@ -371,6 +373,8 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         ],
       ),
       bottomNavigationBar: rec.active ? const NowPlayingBar() : null,
+      // خلفية صافية من غير زخرفة التطبيق، عشان الصفحة تبان زي ورق المصحف
+      backgroundColor: _dark ? AppColors.paperBackdropDark : AppColors.paperBackdrop,
       body: m == null
           ? const Center(child: CircularProgressIndicator())
           : Column(children: [
@@ -397,7 +401,7 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
         },
         itemBuilder: (context, i) => SingleChildScrollView(
           key: PageStorageKey('mushaf_page_scroll_${i + 1}'),
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
           child: _buildPage(m, i + 1),
         ),
       );
@@ -428,18 +432,16 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
 
   Widget _scrollPage(Mushaf m, int p) => Padding(
         key: _pageKeys.putIfAbsent(p, GlobalKey.new),
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _buildPage(m, p),
-          const Divider(height: 28, color: AppColors.gold, thickness: 0.6),
-        ]),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: _buildPage(m, p),
       );
 
   /// صفحة واحدة: فوق اسم السورة والجزء، وبعدين الآيات، وتحت رقم الصفحة.
   /// لو سورة بتبدأ في الصفحة بيظهر اسمها في إطار والبسملة (ماعدا الفاتحة والتوبة).
   Widget _buildPage(Mushaf m, int p) {
-    final text = Theme.of(context).colorScheme.onSurface;
-    final quran = TextStyle(fontFamily: quranFont, fontSize: _font, height: 2.0, color: text);
+    final dark = _dark;
+    final ink = dark ? AppColors.paperInkDark : AppColors.paperInk;
+    final quran = TextStyle(fontFamily: quranFont, fontSize: _font, height: 2.1, color: ink);
     final mark = quran.copyWith(color: AppColors.gold);
     final lit = AppColors.gold.withValues(alpha: 0.28);
     const meta = TextStyle(color: AppColors.textMuted, fontSize: 12, fontWeight: FontWeight.w700);
@@ -463,17 +465,10 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
     for (final part in parts) {
       final surah = SurahIndex.byNumber(part.first.surah)!;
       if (part.first.ayah == 1) {
-        children.add(Container(
+        children.add(_SurahBanner(
           key: ValueKey('mushaf_header_${surah.number}'),
-          margin: const EdgeInsets.only(top: 10),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.gold, width: 1.2),
-            color: AppColors.green.withValues(alpha: 0.08),
-          ),
-          child: Text(S.t('mushaf_surah_title').replaceAll('{name}', surah.nameAr),
-              textAlign: TextAlign.center, style: quran.copyWith(fontSize: _font * 0.9)),
+          surah: surah,
+          fontSize: _font,
         ));
         if (surah.bismillahBefore) {
           final on = cur != null && cur.bismillah && cur.surah == surah.number;
@@ -514,10 +509,65 @@ class _MushafReaderScreenState extends State<MushafReaderScreen> {
           textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
     ));
-    return Column(
+    // إطار دهبي مزدوج حوالين ورقة صافية
+    return Container(
       key: ValueKey('mushaf_page_$p'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: dark ? AppColors.paperDark : AppColors.paper,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.85), width: 1.6),
+        boxShadow: dark ? null : [BoxShadow(color: AppColors.gold.withValues(alpha: 0.12), blurRadius: 12)],
+      ),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.gold.withValues(alpha: 0.45), width: 0.8),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      ),
+    );
+  }
+}
+
+/// اسم السورة أول ما تبدأ: شريط كحلي بإطار دهبي، وعلى جنب مكية أو مدنية وعدد آياتها
+class _SurahBanner extends StatelessWidget {
+  final Surah surah;
+  final double fontSize;
+  const _SurahBanner({super.key, required this.surah, required this.fontSize});
+
+  Widget _chip(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(text, style: const TextStyle(color: AppColors.goldLight, fontSize: 12, fontWeight: FontWeight.w700)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final count = arabicDigits(surah.ayahs);
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.navy,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.gold, width: 1.4),
+      ),
+      child: Row(children: [
+        _chip(S.t(surah.meccan ? 'quran_meccan' : 'quran_medinan')),
+        Expanded(
+          child: Text(S.t('mushaf_surah_title').replaceAll('{name}', surah.nameAr),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontFamily: quranFont, fontSize: fontSize * 0.85, height: 1.8, color: Colors.white)),
+        ),
+        _chip('$count ${S.t(surah.ayahs <= 10 ? 'quran_ayah_few' : 'quran_ayah_one')}'),
+      ]),
     );
   }
 }

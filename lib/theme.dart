@@ -23,6 +23,14 @@ class AppColors {
   static const bgLightGradient = [Color(0xFFFBF7EC), Color(0xFFF3EDDD), Color(0xFFEDE5D0)];
   static const bgDark = Color(0xFF0B1510);
   static const bgDarkGradient = [Color(0xFF13231B), Color(0xFF0E1A14), Color(0xFF0A120E)];
+
+  /// ورقة المصحف: خلفية صافية من غير زخرفة عشان الخط يبان، وإطار دهبي
+  static const paper = Color(0xFFFFFCF3);
+  static const paperBackdrop = Color(0xFFF7F1E2);
+  static const paperInk = Color(0xFF1A1A1A);
+  static const paperDark = Color(0xFF17202C);
+  static const paperBackdropDark = Color(0xFF0E141C);
+  static const paperInkDark = Color(0xFFF3ECDA);
 }
 
 const double cardRadius = 28;
