@@ -1,18 +1,23 @@
-import 'dart:async';
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/analytics.dart';
 
-/// الأذكار المتاحة في السبحة. الـ id ثابت لأنه اسم الحقل في Firestore ولوحة التحكم.
+/// ذكر في السبحة. الأذكار الافتراضية ليها id ثابت، والأذكار اللي المستخدم بيضيفها بتبدأ بـ c_
 class Dhikr {
   final String id;
   final String ar;
   final String en;
-  const Dhikr(this.id, this.ar, this.en);
+  final bool custom;
+  const Dhikr(this.id, this.ar, this.en, {this.custom = false});
+
+  /// ذكر المستخدم بيتكتب مرة واحدة ويظهر زي ما هو في اللغتين
+  Dhikr.mine(this.id, String text)
+      : ar = text,
+        en = text,
+        custom = true;
 }
 
 const tasbeehList = [
@@ -29,34 +34,123 @@ const tasbeehList = [
 /// أهداف الدورة اللي المستخدم يختار منها (0 = من غير هدف)
 const tasbeehTargets = [33, 100, 1000, 0];
 
-/// أقصى عدد بيتبعت في كتابة واحدة. قواعد Firestore بترفض أي زيادة أكبر من كده،
-/// فده بيمنع حد يزوّر العدّاد بمليون مرة واحدة، والمستخدم العادي عمره ما يوصله في 20 ثانية.
-const maxBatch = 2000;
+/// أطول ذكر ممكن المستخدم يكتبه
+const maxDhikrLength = 200;
 
-/// السبحة المليونية: العدّ نفسه على الموبايل وفوري ومن غير نت.
-/// التسبيحات اللي لسه ما اتبعتتش بتتحفظ في pending وتتجمّع للعدّاد العام كل شوية،
-/// عشان كل ضغطة ماتبقاش طلب نت (تقيل على البطارية وعلى فاتورة Firebase).
+/// السجل بيفضل سنتين: كفاية لإحصائية السنة، ومش بيكبر على الموبايل
+const keepDays = 731;
+
+/// فترات الإحصائيات
+enum StatsPeriod { today, yesterday, week, month, year }
+
+/// السبحة: كل حاجة على موبايل المستخدم بس، ومفيش أي عدّ بيتبعت أو بيتجمع مع حد تاني.
+/// كل ذكر ليه عدّاد دورة خاص بيه، وكل يوم بيتسجل عدّ كل ذكر فيه لوحده عشان الإحصائيات.
 class TasbeehStore extends ChangeNotifier {
   final SharedPreferences prefs;
-  final bool firebaseReady;
 
-  TasbeehStore(this.prefs, {required this.firebaseReady});
+  /// الساعة: بتتغيّر في الاختبارات بس
+  DateTime Function() clock;
 
-  String get dhikrId => prefs.getString('tb_dhikr') ?? tasbeehList.first.id;
-  Dhikr get dhikr => tasbeehList.firstWhere((d) => d.id == dhikrId, orElse: () => tasbeehList.first);
+  TasbeehStore(this.prefs, {this.clock = DateTime.now}) {
+    // عدّ قديم كان مستني يتبعت للعدّاد العام: مابقاش له لازمة
+    for (final k in ['tb_pending', 'tb_global', 'tb_goal', 'tb_round', 'tb_today', 'tb_day']) {
+      prefs.remove(k);
+    }
+  }
+
+  // ---------- الأذكار ----------
+
+  List<Dhikr> get customList {
+    try {
+      final raw = prefs.getString('tb_custom');
+      if (raw == null) return const [];
+      return [
+        for (final e in jsonDecode(raw) as List)
+          if (e is Map && e['id'] is String && e['text'] is String) Dhikr.mine(e['id'] as String, e['text'] as String),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _saveCustom(List<Dhikr> list) =>
+      prefs.setString('tb_custom', jsonEncode([for (final d in list) {'id': d.id, 'text': d.ar}]));
+
+  /// الأذكار الافتراضية وبعدها أذكار المستخدم
+  List<Dhikr> get all => [...tasbeehList, ...customList];
+
+  Dhikr? byId(String id) {
+    for (final d in all) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  String get dhikrId {
+    final id = prefs.getString('tb_dhikr');
+    return id != null && byId(id) != null ? id : tasbeehList.first.id;
+  }
+
+  Dhikr get dhikr => byId(dhikrId)!;
+
+  static String _norm(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// السبب لو الذكر مايتقبلش ('empty' أو 'duplicate')، أو null لو تمام
+  String? problem(String text, {String? except}) {
+    final t = _norm(text);
+    if (t.isEmpty) return 'empty';
+    if (all.any((d) => d.id != except && (_norm(d.ar) == t || _norm(d.en) == t))) return 'duplicate';
+    return null;
+  }
+
+  static String _clip(String text) {
+    final t = _norm(text);
+    return t.length > maxDhikrLength ? t.substring(0, maxDhikrLength) : t;
+  }
+
+  /// يضيف ذكر جديد ويختاره. يرجّع null لو الذكر فاضي أو مكرر
+  Future<Dhikr?> addCustom(String text) async {
+    if (problem(text) != null) return null;
+    final d = Dhikr.mine('c_${clock().microsecondsSinceEpoch}', _clip(text));
+    await _saveCustom([...customList, d]);
+    await setDhikr(d.id);
+    return d;
+  }
+
+  Future<bool> editCustom(String id, String text) async {
+    if (problem(text, except: id) != null) return false;
+    await _saveCustom([for (final d in customList) d.id == id ? Dhikr.mine(id, _clip(text)) : d]);
+    notifyListeners();
+    return true;
+  }
+
+  /// بيمسح ذكر من أذكار المستخدم ومعاه كل عدّه
+  Future<void> removeCustom(String id) async {
+    await _saveCustom(customList.where((d) => d.id != id).toList());
+    final per = _map('tb_per');
+    await prefs.setInt('tb_life', lifetime - (per.remove(id) ?? 0));
+    await _setMap('tb_per', per);
+    await _setMap('tb_round_by', _map('tb_round_by')..remove(id));
+    final hist = _history();
+    for (final day in hist.values) {
+      day.remove(id);
+    }
+    hist.removeWhere((_, v) => v.isEmpty);
+    await _saveHistory(hist);
+    if (prefs.getString('tb_dhikr') == id) await prefs.remove('tb_dhikr');
+    notifyListeners();
+  }
+
+  // ---------- العدّ ----------
+
   int get target => prefs.getInt('tb_target') ?? 33;
 
-  /// عدّاد الدورة الحالية (بيتصفّر لما يوصل للهدف)
-  int get round => prefs.getInt('tb_round') ?? 0;
+  /// عدّاد الدورة الحالية للذكر المختار (كل ذكر ليه دورته، وبيتصفّر لما يوصل للهدف)
+  int get round => roundOf(dhikrId);
+  int roundOf(String id) => _map('tb_round_by')[id] ?? 0;
   int get rounds => prefs.getInt('tb_rounds') ?? 0;
   int get lifetime => prefs.getInt('tb_life') ?? 0;
-  int get today => prefs.getString('tb_day') == Analytics.day(DateTime.now()) ? (prefs.getInt('tb_today') ?? 0) : 0;
   int perDhikr(String id) => _map('tb_per')[id] ?? 0;
-  int get pendingTotal => _map('tb_pending').values.fold(0, (a, b) => a + b);
-
-  /// آخر رقم عام وصلنا من السيرفر (محفوظ عشان يظهر حتى من غير نت)
-  int get globalTotal => prefs.getInt('tb_global') ?? 0;
-  int get goal => prefs.getInt('tb_goal') ?? 1000000;
 
   Map<String, int> _map(String key) {
     try {
@@ -73,125 +167,126 @@ class TasbeehStore extends ChangeNotifier {
   /// ضغطة تسبيح. يرجّع true لو الدورة خلصت (عشان الشاشة تهتز اهتزازة مختلفة).
   Future<bool> tap() async {
     final id = dhikrId;
-    var r = round + 1;
+    var r = roundOf(id) + 1;
     var done = false;
     if (target > 0 && r >= target) {
       done = true;
       r = 0;
       await prefs.setInt('tb_rounds', rounds + 1);
     }
-    await prefs.setInt('tb_round', r);
+    await _setMap('tb_round_by', _map('tb_round_by')..[id] = r);
     await prefs.setInt('tb_life', lifetime + 1);
-    final d = Analytics.day(DateTime.now());
-    await prefs.setInt('tb_today', today + 1);
-    await prefs.setString('tb_day', d);
-    final per = _map('tb_per')..update(id, (v) => v + 1, ifAbsent: () => 1);
-    await _setMap('tb_per', per);
-    final pending = _map('tb_pending')..update(id, (v) => v + 1, ifAbsent: () => 1);
-    await _setMap('tb_pending', pending);
+    await _setMap('tb_per', _map('tb_per')..update(id, (v) => v + 1, ifAbsent: () => 1));
+    final hist = _history();
+    (hist[Analytics.day(clock())] ??= {}).update(id, (v) => v + 1, ifAbsent: () => 1);
+    await _saveHistory(hist);
     notifyListeners();
     return done;
   }
 
   Future<void> setDhikr(String id) async {
     await prefs.setString('tb_dhikr', id);
-    await prefs.setInt('tb_round', 0);
     notifyListeners();
   }
 
   Future<void> setTarget(int t) async {
     await prefs.setInt('tb_target', t);
-    await prefs.setInt('tb_round', 0);
+    await prefs.remove('tb_round_by');
     notifyListeners();
   }
 
   Future<void> resetRound() async {
-    await prefs.setInt('tb_round', 0);
+    await _setMap('tb_round_by', _map('tb_round_by')..remove(dhikrId));
     notifyListeners();
   }
 
-  /// يقسّم المعلّق لدفعات كل واحدة ≤ maxBatch (للاختبار والإرسال)
-  static List<Map<String, int>> batches(Map<String, int> pending) {
-    final out = <Map<String, int>>[];
-    var current = <String, int>{};
-    var size = 0;
-    pending.forEach((id, n) {
-      var left = n;
-      while (left > 0) {
-        final room = maxBatch - size;
-        final take = left < room ? left : room;
-        if (take == 0) {
-          out.add(current);
-          current = {};
-          size = 0;
-          continue;
-        }
-        current[id] = (current[id] ?? 0) + take;
-        size += take;
-        left -= take;
-      }
-    });
-    if (current.isNotEmpty) out.add(current);
-    return out;
-  }
+  // ---------- السجل والإحصائيات ----------
 
-  bool _flushing = false;
+  Map<String, Map<String, int>>? _cache;
 
-  /// يبعت المعلّق للعدّاد العام. لو النت مش موجود بيفضل محفوظ للمرة الجاية.
-  Future<void> flush() async {
-    if (!firebaseReady || _flushing) return;
-    final pending = _map('tb_pending');
-    if (pending.isEmpty) return;
-    _flushing = true;
+  /// {يوم: {ذكر: عدد}}
+  Map<String, Map<String, int>> _history() {
+    if (_cache != null) return _cache!;
     try {
-      final doc = FirebaseFirestore.instance.collection('tasbeeh').doc('global');
-      for (final b in batches(pending)) {
-        final total = b.values.fold(0, (a, c) => a + c);
-        // merge بدل update عشان أول تسبيحة في الدنيا تنشئ المستند لو لسه مش موجود
-        await doc.set({
-          'total': FieldValue.increment(total),
-          'by': {for (final e in b.entries) e.key: FieldValue.increment(e.value)},
-        }, SetOptions(merge: true)).timeout(const Duration(seconds: 15));
-        // نشيل اللي اتبعت بس، عشان لو النت قطع في النص مانبعتش حاجة مرتين ولا نضيّع حاجة
-        final left = _map('tb_pending');
-        b.forEach((id, n) {
-          final v = (left[id] ?? 0) - n;
-          if (v > 0) {
-            left[id] = v;
-          } else {
-            left.remove(id);
-          }
-        });
-        await _setMap('tb_pending', left);
-      }
+      final raw = prefs.getString('tb_hist');
+      if (raw == null) return _cache = {};
+      return _cache = (jsonDecode(raw) as Map)
+          .map((day, v) => MapEntry('$day', (v as Map).map((id, n) => MapEntry('$id', (n as num).toInt()))));
     } catch (_) {
-      // مفيش نت أو السيرفر رفض: نحاول تاني بعدين
-    } finally {
-      _flushing = false;
-      notifyListeners();
+      return _cache = {};
     }
   }
 
-  StreamSubscription? _sub;
-
-  /// متابعة العدّاد العام لايف وإحنا في الشاشة بس (مش طول الوقت عشان الفاتورة)
-  void listenGlobal() {
-    if (!firebaseReady || _sub != null) return;
-    try {
-      _sub = FirebaseFirestore.instance.collection('tasbeeh').doc('global').snapshots().listen((s) {
-        final d = s.data();
-        if (d == null) return;
-        final t = (d['total'] as num?)?.toInt();
-        final g = (d['goal'] as num?)?.toInt();
-        if (t != null) prefs.setInt('tb_global', t);
-        if (g != null && g > 0) prefs.setInt('tb_goal', g);
-        notifyListeners();
-      }, onError: (_) {});
-    } catch (_) {}
+  Future<void> _saveHistory(Map<String, Map<String, int>> h) {
+    final oldest = Analytics.day(_daysAgo(keepDays));
+    h.removeWhere((day, _) => day.compareTo(oldest) < 0);
+    _cache = h;
+    return prefs.setString('tb_hist', jsonEncode(h));
   }
 
-  void stopListening() {
-    _sub?.cancel();
-    _sub = null;
+  DateTime _daysAgo(int n) {
+    final now = clock();
+    return DateTime(now.year, now.month, now.day - n);
+  }
+
+  /// عدّ يوم معيّن (daysAgo = 0 النهارده)، لذكر واحد أو لكل الأذكار
+  int countOn(int daysAgo, {String? id}) {
+    final day = _history()[Analytics.day(_daysAgo(daysAgo))];
+    if (day == null) return 0;
+    return id == null ? day.values.fold(0, (a, b) => a + b) : (day[id] ?? 0);
+  }
+
+  int get today => countOn(0);
+
+  /// الفترة بتبدأ كام يوم من النهارده وطولها كام يوم
+  static (int, int) range(StatsPeriod p) => switch (p) {
+        StatsPeriod.today => (0, 1),
+        StatsPeriod.yesterday => (1, 1),
+        StatsPeriod.week => (0, 7),
+        StatsPeriod.month => (0, 30),
+        StatsPeriod.year => (0, 365),
+      };
+
+  int count(StatsPeriod p, {String? id}) {
+    final (from, days) = range(p);
+    var sum = 0;
+    for (var i = from; i < from + days; i++) {
+      sum += countOn(i, id: id);
+    }
+    return sum;
+  }
+
+  /// عدّ كل ذكر في الفترة، من الأكتر للأقل، من غير اللي عدّه صفر
+  List<(Dhikr, int)> ranking(StatsPeriod p) {
+    final out = <(Dhikr, int)>[];
+    for (final d in all) {
+      final n = count(p, id: d.id);
+      if (n > 0) out.add((d, n));
+    }
+    out.sort((a, b) => b.$2.compareTo(a.$2));
+    return out;
+  }
+
+  /// عدّ آخر [days] يوم، من الأقدم للنهارده
+  List<int> daily(int days, {String? id}) => [for (var i = days - 1; i >= 0; i--) countOn(i, id: id)];
+
+  /// كام يوم ورا بعض فيهم عدّ. لو النهارده لسه مافيهوش، بنعدّ من امبارح عشان السلسلة ماتتقطعش الصبح
+  int streak({String? id}) {
+    final start = countOn(0, id: id) > 0 ? 0 : 1;
+    var n = 0;
+    while (start + n < keepDays && countOn(start + n, id: id) > 0) {
+      n++;
+    }
+    return n;
+  }
+
+  /// أعلى عدّ في يوم واحد في آخر سنة
+  int bestDay({String? id}) {
+    var best = 0;
+    for (var i = 0; i < 365; i++) {
+      final c = countOn(i, id: id);
+      if (c > best) best = c;
+    }
+    return best;
   }
 }

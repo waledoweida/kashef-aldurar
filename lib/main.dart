@@ -83,7 +83,6 @@ Future<void> _afterStart(AppState state) async {
     version = '${info.version}+${info.buildNumber}';
   } catch (_) {}
   await Analytics.flush(installId: state.settings.installId, version: version, firebaseReady: true);
-  await state.tasbeeh.flush();
 }
 
 /// إشعارات لوحة التحكم بتتبعت لموضوع all. لو التطبيق مقفول Firebase بيعرضها لوحده؛

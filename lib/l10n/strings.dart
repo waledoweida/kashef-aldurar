@@ -79,20 +79,43 @@ class S {
     'f_nawawi_sub': {'ar': '42 حديث', 'en': '42 hadiths'},
     'f_calculator': {'ar': 'الحاسبة الشرعية', 'en': 'Islamic Calculator'},
     'f_calculator_sub': {'ar': 'الزكاة والمواريث', 'en': 'Zakat and inheritance'},
-    'f_tasbeeh': {'ar': 'السبحة المليونية', 'en': 'Million Tasbeeh'},
-    'f_tasbeeh_sub': {'ar': 'سبّح مع الناس كلها', 'en': 'Glorify together'},
+    'f_tasbeeh': {'ar': 'السبحة', 'en': 'Tasbeeh'},
+    'f_tasbeeh_sub': {'ar': 'أذكارك وعدّها وإحصائياتها', 'en': 'Your dhikr, counts and stats'},
     'f_radio': {'ar': 'إذاعة القرآن الكريم', 'en': 'Quran Radio'},
     'f_radio_sub': {'ar': 'بث مباشر', 'en': 'Live stream'},
 
     // السبحة
-    'tasbeeh_mine': {'ar': 'تسبيحاتك', 'en': 'Your count'},
-    'tasbeeh_all': {'ar': 'تسبيحات الناس كلها', 'en': 'Everyone\'s count'},
     'tasbeeh_tap': {'ar': 'اضغط للتسبيح', 'en': 'Tap to glorify'},
-    'tasbeeh_reset': {'ar': 'تصفير عدّادك', 'en': 'Reset your counter'},
-    'tasbeeh_offline': {
-      'ar': 'من غير نت: تسبيحاتك بتتحفظ وهتتضاف للعدّاد الكبير أول ما النت يرجع',
-      'en': 'Offline: your count is saved and will be added to the total when you\'re back online'
+    'tasbeeh_reset': {'ar': 'تصفير الدورة', 'en': 'Reset this round'},
+    'tasbeeh_add': {'ar': 'ذكر جديد', 'en': 'New dhikr'},
+    'tasbeeh_add_title': {'ar': 'أضف ذكرك', 'en': 'Add your dhikr'},
+    'tasbeeh_add_hint': {'ar': 'اكتب الذكر زي ما بتقوله', 'en': 'Write the dhikr as you say it'},
+    'tasbeeh_edit': {'ar': 'تعديل الذكر', 'en': 'Edit dhikr'},
+    'tasbeeh_delete': {'ar': 'مسح الذكر', 'en': 'Delete dhikr'},
+    'tasbeeh_delete_q': {
+      'ar': 'الذكر ده هيتمسح ومعاه كل عدّه وإحصائياته. متأكد؟',
+      'en': 'This dhikr and all its counts and stats will be deleted. Are you sure?'
     },
+    'tasbeeh_save': {'ar': 'حفظ', 'en': 'Save'},
+    'tasbeeh_cancel': {'ar': 'إلغاء', 'en': 'Cancel'},
+    'tasbeeh_empty_text': {'ar': 'اكتب الذكر الأول', 'en': 'Write the dhikr first'},
+    'tasbeeh_dup': {'ar': 'الذكر ده موجود قبل كده', 'en': 'This dhikr is already there'},
+    'tasbeeh_stats': {'ar': 'إحصائياتي', 'en': 'My stats'},
+    'tasbeeh_all_dhikr': {'ar': 'كل الأذكار', 'en': 'All adhkar'},
+    'tasbeeh_yesterday': {'ar': 'امبارح', 'en': 'Yesterday'},
+    'tasbeeh_week': {'ar': 'آخر 7 أيام', 'en': 'Last 7 days'},
+    'tasbeeh_month': {'ar': 'آخر 30 يوم', 'en': 'Last 30 days'},
+    'tasbeeh_year': {'ar': 'آخر سنة', 'en': 'Last year'},
+    'tasbeeh_total': {'ar': 'من الأول', 'en': 'All time'},
+    'tasbeeh_streak': {'ar': 'أيام ورا بعض', 'en': 'Day streak'},
+    'tasbeeh_best': {'ar': 'أحسن يوم', 'en': 'Best day'},
+    'tasbeeh_daily': {'ar': 'عدّك يوم بيوم', 'en': 'Day by day'},
+    'tasbeeh_7': {'ar': 'أسبوع', 'en': 'Week'},
+    'tasbeeh_30': {'ar': 'شهر', 'en': 'Month'},
+    'tasbeeh_top': {'ar': 'أكتر أذكارك', 'en': 'Your top adhkar'},
+    'tasbeeh_none': {'ar': 'لسه مفيش عدّ في الفترة دي', 'en': 'No counts in this period yet'},
+    'tasbeeh_private': {'ar': 'عدّك محفوظ على موبايلك بس ومش بيتبعت لحد', 'en': 'Your counts stay on your phone only'},
+    'tasbeeh_widget': {'ar': 'تسبيحك النهارده', 'en': 'Your tasbeeh today'},
 
     // الإذاعة
     'radio_play': {'ar': 'تشغيل', 'en': 'Play'},
@@ -115,9 +138,6 @@ class S {
     'f_prayer': {'ar': 'مواقيت الصلاة', 'en': 'Prayer Times'},
     'f_prayer_sub': {'ar': 'الأذان والعدّ التنازلي', 'en': 'Adhan and countdown'},
     'tasbeeh_today': {'ar': 'النهارده', 'en': 'Today'},
-    'tasbeeh_rounds': {'ar': 'دورات', 'en': 'Rounds'},
-    'tasbeeh_goal': {'ar': 'الهدف', 'en': 'Goal'},
-    'tasbeeh_laps': {'ar': 'اتختم', 'en': 'Completed'},
 
     // الحاسبة الشرعية
     'zakat_title': {'ar': 'زكاة المال', 'en': 'Zakat on wealth'},

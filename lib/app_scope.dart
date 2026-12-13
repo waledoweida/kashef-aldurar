@@ -33,7 +33,7 @@ class AppState {
         firebaseReady: firebaseReady,
         settings: AppSettings(prefs),
         prayer: PrayerSettings(prefs),
-        tasbeeh: TasbeehStore(prefs, firebaseReady: firebaseReady),
+        tasbeeh: TasbeehStore(prefs),
         content: ContentStore(prefs),
         remote: RemoteSettings.cached(prefs),
       );

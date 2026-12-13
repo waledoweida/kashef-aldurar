@@ -84,7 +84,7 @@ def widget(name, info, label):
 
 
 parts[".PrayerWidgetProvider"] = widget("PrayerWidgetProvider", "widget_prayer_info", "مواقيت الصلاة")
-parts[".TasbeehWidgetProvider"] = widget("TasbeehWidgetProvider", "widget_tasbeeh_info", "السبحة المليونية")
+parts[".TasbeehWidgetProvider"] = widget("TasbeehWidgetProvider", "widget_tasbeeh_info", "السبحة")
 for marker, xml in parts.items():
     if marker not in m:
         m = m.replace("</application>", xml + "    </application>", 1)

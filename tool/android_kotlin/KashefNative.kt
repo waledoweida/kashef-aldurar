@@ -90,6 +90,7 @@ object KashefNative {
                             .putLong(TasbeehWidgetProvider.KEY_MINE, (call.argument<Number>("mine") ?: 0).toLong())
                             .putLong(TasbeehWidgetProvider.KEY_ALL, (call.argument<Number>("all") ?: 0).toLong())
                             .putString(TasbeehWidgetProvider.KEY_LABEL, call.argument<String>("label") ?: "")
+                            .putString(TasbeehWidgetProvider.KEY_SUB, call.argument<String>("sub") ?: "")
                             .apply()
                         TasbeehWidgetProvider.updateAll(ctx)
                         result.success(true)
