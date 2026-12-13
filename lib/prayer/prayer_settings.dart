@@ -36,6 +36,21 @@ class PrayerSettings extends ChangeNotifier {
   bool get adhkarEvening => prefs.getBool('adhkar_alert_evening') ?? false;
   bool adhkarAlert(String kind) => kind == 'morning' ? adhkarMorning : adhkarEvening;
 
+  /// تذكير الصلاة على النبي ﷺ: مرة كل يوم في الوقت اللي المستخدم يختاره (دقايق من نص الليل).
+  /// بيتعمل في نفس منبّه المواقيت عشان يشتغل والتطبيق مقفول.
+  bool get salawatReminder => prefs.getBool('sw_remind') ?? false;
+  int get salawatAt => prefs.getInt('sw_remind_at') ?? 21 * 60;
+
+  Future<void> setSalawatReminder(bool v) async {
+    await prefs.setBool('sw_remind', v);
+    await _changed();
+  }
+
+  Future<void> setSalawatAt(int minutes) async {
+    await prefs.setInt('sw_remind_at', minutes % (24 * 60));
+    await _changed();
+  }
+
   DayPrayerTimes timesFor(DateTime date) => calculatePrayerTimes(
         date: date,
         lat: lat,
@@ -105,8 +120,11 @@ class PrayerSettings extends ChangeNotifier {
     final days = <Map<String, dynamic>>[];
     for (var i = 0; i < 7; i++) {
       final t = timesFor(DateTime(now.year, now.month, now.day + i));
+      final day = DateTime(now.year, now.month, now.day + i);
       days.add({
         for (final p in Prayer.values) p.name: t[p].millisecondsSinceEpoch,
+        if (salawatReminder)
+          'salawat': DateTime(day.year, day.month, day.day, salawatAt ~/ 60, salawatAt % 60).millisecondsSinceEpoch,
       });
     }
     await KashefNative.setPrayerData(
@@ -121,7 +139,12 @@ class PrayerSettings extends ChangeNotifier {
       voiceChannelName: S.t('adhan_voice'),
       adhkarMorning: adhkarMorning,
       adhkarEvening: adhkarEvening,
-      adhkarTitles: {'morning': S.t('adhkar_remind_morning'), 'evening': S.t('adhkar_remind_evening')},
+      adhkarSalawat: salawatReminder,
+      adhkarTitles: {
+        'morning': S.t('adhkar_remind_morning'),
+        'evening': S.t('adhkar_remind_evening'),
+        'salawat': S.t('salawat_remind_title'),
+      },
     );
   }
 }

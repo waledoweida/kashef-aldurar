@@ -29,6 +29,7 @@ class KashefNative {
     String voiceChannelName = '',
     bool adhkarMorning = false,
     bool adhkarEvening = false,
+    bool adhkarSalawat = false,
     Map<String, String> adhkarTitles = const {},
   }) =>
       _call('setPrayerData', {
@@ -43,6 +44,7 @@ class KashefNative {
         'voiceChannelName': voiceChannelName,
         'adhkarMorning': adhkarMorning,
         'adhkarEvening': adhkarEvening,
+        'adhkarSalawat': adhkarSalawat,
         'adhkarTitles': adhkarTitles,
       });
 

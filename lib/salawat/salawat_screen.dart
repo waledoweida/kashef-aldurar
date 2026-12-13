@@ -1,0 +1,539 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app_scope.dart';
+import '../content/content_widgets.dart';
+import '../l10n/strings.dart';
+import '../services/analytics.dart';
+import '../services/native.dart';
+import '../tasbeeh/tasbeeh_screen.dart' show formatCount;
+import '../theme.dart';
+import 'salawat_stats_screen.dart';
+import 'salawat_store.dart';
+
+/// مليونية الصلاة على النبي ﷺ: تحدّي شخصي للوصول لمليون صلاة. زرار كبير في النص،
+/// هدف يومي، ومحطات في الطريق، وإحصائيات، وتذكير يومي، وفضل الصلاة من حصن المسلم.
+class SalawatScreen extends StatefulWidget {
+  const SalawatScreen({super.key});
+
+  @override
+  State<SalawatScreen> createState() => _SalawatScreenState();
+}
+
+class _SalawatScreenState extends State<SalawatScreen> {
+  SalawatStore? _store;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _store ??= AppScope.of(context).salawat;
+  }
+
+  Future<void> _tap() async {
+    final s = _store!;
+    final goalBefore = s.today >= s.dailyTarget;
+    final milestone = await s.tap();
+    final goalNow = !goalBefore && s.today >= s.dailyTarget;
+    if (s.sound) SystemSound.play(SystemSoundType.click);
+    if (milestone != null || goalNow) {
+      if (s.vibrate) KashefNative.vibrate(120);
+    } else if (s.vibrate) {
+      HapticFeedback.lightImpact();
+    }
+    if (!mounted) return;
+    if (milestone != null) {
+      Analytics.action('salawat', 'milestone_$milestone');
+      _celebrate(milestone);
+    } else if (goalNow) {
+      Analytics.action('salawat', 'daily_goal');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          key: const ValueKey('salawat_goal_done'),
+          content: Text(S.t('salawat_goal_done')),
+        ));
+    }
+  }
+
+  void _celebrate(int milestone) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('salawat_milestone'),
+        icon: const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 48),
+        title: Text(formatCount(milestone), textAlign: TextAlign.center),
+        content: Text(S.t('salawat_milestone_body'), textAlign: TextAlign.center),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(context), child: Text(S.t('salawat_continue'))),
+        ],
+      ),
+    );
+  }
+
+  void _openStats() {
+    Analytics.action('salawat', 'stats');
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SalawatStatsScreen()));
+  }
+
+  void _openVirtue() {
+    Analytics.action('salawat', 'virtue');
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SalawatVirtueScreen()));
+  }
+
+  void _openSettings() {
+    Analytics.action('salawat', 'settings');
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _SettingsSheet(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _store!;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(S.t('f_salawat')),
+        actions: [
+          IconButton(
+            key: const ValueKey('salawat_settings_open'),
+            tooltip: S.t('salawat_settings'),
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: _openSettings,
+          ),
+          IconButton(
+            key: const ValueKey('salawat_stats_open'),
+            tooltip: S.t('tasbeeh_stats'),
+            icon: const Icon(Icons.insights_rounded),
+            onPressed: _openStats,
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: s,
+        builder: (context, _) => ListView(
+          key: const ValueKey('salawat_list'),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+          children: [
+            _MillionCard(store: s),
+            const SizedBox(height: 20),
+            Center(child: _TapButton(store: s, onTap: _tap)),
+            const SizedBox(height: 20),
+            _Summary(store: s),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('salawat_stats_button'),
+                  onPressed: _openStats,
+                  icon: const Icon(Icons.insights_rounded),
+                  label: Text(S.t('tasbeeh_stats')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('salawat_virtue_button'),
+                  onPressed: _openVirtue,
+                  icon: const Icon(Icons.auto_stories_rounded),
+                  label: Text(S.t('salawat_virtue'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.textMuted),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(S.t('tasbeeh_private'),
+                    textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// كارت الطريق للمليون: العدّ كله، والنسبة، والباقي، ولو كمّل مليون قبل كده بيظهر كام مرة
+class _MillionCard extends StatelessWidget {
+  final SalawatStore store;
+  const _MillionCard({required this.store});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = store;
+    final pct = s.progress * 100;
+    final pctText = pct == 0 ? '0' : (pct < 1 ? pct.toStringAsFixed(2) : pct.toStringAsFixed(1));
+    final days = s.daysToGoal();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(cardRadius),
+        gradient: const LinearGradient(
+            colors: [AppColors.greenDark, AppColors.green], begin: Alignment.topRight, end: Alignment.bottomLeft),
+        border: Border.all(color: AppColors.gold, width: 1.5),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(S.t('salawat_road'),
+                style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w700, fontSize: 15)),
+          ),
+          if (s.millions > 0)
+            Container(
+              key: const ValueKey('salawat_millions'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(20)),
+              child: Text('${S.t('salawat_millions_done')} ${s.millions}',
+                  style: const TextStyle(color: AppColors.greenDark, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+        ]),
+        const SizedBox(height: 6),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Flexible(
+            child: FittedBox(
+              child: Text(formatCount(s.inCurrent),
+                  key: const ValueKey('salawat_total'),
+                  style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w900)),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('/ ${formatCount(salawatGoal)}', style: const TextStyle(color: Colors.white60, fontSize: 13)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            key: const ValueKey('salawat_progress'),
+            // شريط بيبان حتى في الأول عشان المستخدم يشوف إنه بدأ
+            value: s.inCurrent == 0 ? 0 : math.max(s.progress, 0.01),
+            minHeight: 10,
+            color: AppColors.gold,
+            backgroundColor: Colors.white.withValues(alpha: 0.15),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Text('$pctText%',
+              key: const ValueKey('salawat_percent'),
+              style: const TextStyle(color: AppColors.goldLight, fontWeight: FontWeight.w800)),
+          const Spacer(),
+          Flexible(
+            child: Text('${S.t('salawat_remaining')} ${formatCount(s.remaining)}',
+                key: const ValueKey('salawat_remaining'),
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        _Milestones(store: s),
+        if (days != null) ...[
+          const SizedBox(height: 10),
+          Text(S.t('salawat_eta').replaceFirst('{n}', formatCount(days)),
+              key: const ValueKey('salawat_eta'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        ],
+      ]),
+    );
+  }
+}
+
+/// محطات الطريق: اللي وصلها دهبي، واللي جاية باهتة
+class _Milestones extends StatelessWidget {
+  final SalawatStore store;
+  const _Milestones({required this.store});
+
+  static String _short(int n) => n >= salawatGoal
+      ? (S.isAr ? 'مليون' : '1M')
+      : n >= 1000
+          ? '${n ~/ 1000}${S.isAr ? ' ألف' : 'K'}'
+          : '$n';
+
+  @override
+  Widget build(BuildContext context) {
+    final current = store.inCurrent;
+    return Row(
+      key: const ValueKey('salawat_milestones'),
+      children: [
+        for (final m in salawatMilestones)
+          Expanded(
+            child: Column(children: [
+              Icon(
+                current >= m ? Icons.star_rounded : Icons.star_border_rounded,
+                size: 18,
+                color: current >= m ? AppColors.gold : Colors.white38,
+              ),
+              FittedBox(
+                child: Text(_short(m),
+                    style: TextStyle(
+                        color: current >= m ? AppColors.goldLight : Colors.white54,
+                        fontSize: 10,
+                        fontWeight: current >= m ? FontWeight.w800 : FontWeight.w500)),
+              ),
+            ]),
+          ),
+      ],
+    );
+  }
+}
+
+/// الزرار الكبير: الضغط في أي حتة فيه بيعدّ صلاة، والحلقة الدهبي بتكمل مع الهدف اليومي
+class _TapButton extends StatelessWidget {
+  final SalawatStore store;
+  final VoidCallback onTap;
+  const _TapButton({required this.store, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = math.min(MediaQuery.sizeOf(context).width - 64, 300.0);
+    final target = store.dailyTarget;
+    final today = store.today;
+    final text = store.form.text;
+    final long = text.length > 40;
+    return Semantics(
+      button: true,
+      label: S.t('salawat_tap'),
+      child: GestureDetector(
+        key: const ValueKey('salawat_tap'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox.expand(
+              child: CircularProgressIndicator(
+                value: target > 0 ? math.min(today / target, 1.0) : 0,
+                strokeWidth: 12,
+                color: AppColors.gold,
+                backgroundColor: AppColors.gold.withValues(alpha: 0.15),
+                strokeCap: StrokeCap.round,
+              ),
+            ),
+            Container(
+              width: size - 40,
+              height: size - 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const RadialGradient(colors: [AppColors.green, AppColors.greenDark]),
+                boxShadow: [
+                  BoxShadow(color: AppColors.green.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10))
+                ],
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: long ? 30 : 24),
+                  child: Text(text,
+                      key: const ValueKey('salawat_form_text'),
+                      textAlign: TextAlign.center,
+                      maxLines: long ? 6 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: AppColors.goldLight,
+                          fontSize: long ? 10.5 : 18,
+                          height: long ? 1.5 : 1.3,
+                          fontWeight: FontWeight.w700)),
+                ),
+                SizedBox(height: long ? 2 : 6),
+                FittedBox(
+                  child: Text(formatCount(today),
+                      key: const ValueKey('salawat_today'),
+                      style: TextStyle(color: Colors.white, fontSize: long ? 40 : 52, fontWeight: FontWeight.w900)),
+                ),
+                Text('${S.t('salawat_goal_of')} ${formatCount(target)}',
+                    key: const ValueKey('salawat_goal'), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// النهارده وامبارح والشهر ده والشهر اللي فات
+class _Summary extends StatelessWidget {
+  final SalawatStore store;
+  const _Summary({required this.store});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String key, String label, int v) => Expanded(
+          child: Card(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              child: Column(children: [
+                FittedBox(
+                  child: Text(formatCount(v),
+                      key: ValueKey('salawat_sum_$key'),
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(height: 4),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+              ]),
+            ),
+          ),
+        );
+    return Row(children: [
+      cell('today', S.t('tasbeeh_today'), store.today),
+      cell('yesterday', S.t('tasbeeh_yesterday'), store.yesterday),
+      cell('month', S.t('salawat_this_month'), store.thisMonth),
+      cell('last_month', S.t('salawat_last_month'), store.lastMonth),
+    ]);
+  }
+}
+
+/// الإعدادات: الصيغة، والهدف اليومي، والصوت والاهتزاز، والتذكير
+class _SettingsSheet extends StatelessWidget {
+  const _SettingsSheet();
+
+  Future<void> _pickTime(BuildContext context) async {
+    final prayer = AppScope.of(context).prayer;
+    final at = prayer.salawatAt;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: at ~/ 60, minute: at % 60));
+    if (t == null) return;
+    await prayer.setSalawatAt(t.hour * 60 + t.minute);
+    if (!prayer.salawatReminder) await prayer.setSalawatReminder(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = app.salawat;
+    final prayer = app.prayer;
+    return ListenableBuilder(
+      listenable: Listenable.merge([s, prayer]),
+      builder: (context, _) {
+        final at = prayer.salawatAt;
+        final time = TimeOfDay(hour: at ~/ 60, minute: at % 60).format(context);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(S.t('salawat_form'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              for (final f in salawatForms)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: ChoiceChip(
+                    key: ValueKey('salawat_form_${f.id}'),
+                    label: Text(f.text, style: const TextStyle(height: 1.5)),
+                    selected: s.form.id == f.id,
+                    selectedColor: AppColors.gold.withValues(alpha: 0.25),
+                    onSelected: (_) {
+                      s.setForm(f.id);
+                      Analytics.action('salawat', 'form_${f.id}');
+                    },
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Text(S.t('salawat_daily_goal'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final t in salawatDailyTargets)
+                  ChoiceChip(
+                    key: ValueKey('salawat_target_$t'),
+                    label: Text(formatCount(t)),
+                    selected: s.dailyTarget == t,
+                    onSelected: (_) => s.setDailyTarget(t),
+                  ),
+              ]),
+              const SizedBox(height: 6),
+              SwitchListTile(
+                key: const ValueKey('salawat_sound'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.volume_up_rounded),
+                title: Text(S.t('salawat_sound')),
+                value: s.sound,
+                onChanged: s.setSound,
+              ),
+              SwitchListTile(
+                key: const ValueKey('salawat_vibrate'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.vibration_rounded),
+                title: Text(S.t('salawat_vibrate')),
+                value: s.vibrate,
+                onChanged: s.setVibrate,
+              ),
+              SwitchListTile(
+                key: const ValueKey('salawat_remind'),
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.notifications_active_rounded),
+                title: Text(S.t('adhkar_remind')),
+                subtitle:
+                    Text(prayer.salawatReminder ? '${S.t('salawat_remind_at')} $time' : S.t('salawat_remind_sub')),
+                value: prayer.salawatReminder,
+                onChanged: (v) {
+                  prayer.setSalawatReminder(v);
+                  if (v) Analytics.action('salawat', 'reminder_on');
+                },
+              ),
+              if (prayer.salawatReminder)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const ValueKey('salawat_remind_time'),
+                    onPressed: () => _pickTime(context),
+                    icon: const Icon(Icons.schedule_rounded),
+                    label: Text('${S.t('salawat_change_time')} ($time)'),
+                  ),
+                ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// فضل الصلاة على النبي ﷺ: الباب 107 من حصن المسلم وصيغ الصلاة من الباب 23، بالنص والتخريج زي ما هم في الكتاب
+class SalawatVirtueScreen extends StatelessWidget {
+  const SalawatVirtueScreen({super.key});
+
+  static const sectionIds = ['107', '23'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(S.t('salawat_virtue'))),
+      body: ContentLoader(
+        bookId: 'hisn',
+        builder: (context, book) {
+          final sections = [
+            for (final id in sectionIds) ...book.sections.where((s) => s.id == id),
+          ];
+          return ListView(
+            key: const ValueKey('salawat_virtue_list'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: [
+              for (final sec in sections) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                  child: Text(sec.title,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.gold)),
+                ),
+                for (final item in sec.items) ContentItemCard(bookId: 'hisn', item: item),
+              ],
+              SourceFooter(book: book),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

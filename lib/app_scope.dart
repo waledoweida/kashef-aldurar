@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'content/content_store.dart';
 import 'prayer/prayer_settings.dart';
 import 'services/app_settings.dart';
+import 'salawat/salawat_store.dart';
 import 'services/remote_settings.dart';
 import 'tasbeeh/tasbeeh_store.dart';
 
@@ -15,6 +16,7 @@ class AppState {
   final AppSettings settings;
   final PrayerSettings prayer;
   final TasbeehStore tasbeeh;
+  final SalawatStore salawat;
   final ContentStore content;
   RemoteSettings remote;
 
@@ -24,6 +26,7 @@ class AppState {
     required this.settings,
     required this.prayer,
     required this.tasbeeh,
+    required this.salawat,
     required this.content,
     required this.remote,
   });
@@ -34,6 +37,7 @@ class AppState {
         settings: AppSettings(prefs),
         prayer: PrayerSettings(prefs),
         tasbeeh: TasbeehStore(prefs),
+        salawat: SalawatStore(prefs),
         content: ContentStore(prefs),
         remote: RemoteSettings.cached(prefs),
       );
