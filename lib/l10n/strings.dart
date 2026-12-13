@@ -81,6 +81,8 @@ class S {
     'f_calculator_sub': {'ar': 'الزكاة والمواريث', 'en': 'Zakat and inheritance'},
     'f_tasbeeh': {'ar': 'السبحة', 'en': 'Tasbeeh'},
     'f_tasbeeh_sub': {'ar': 'أذكارك وعدّها وإحصائياتها', 'en': 'Your dhikr, counts and stats'},
+    'f_qibla': {'ar': 'القبلة', 'en': 'Qibla'},
+    'f_qibla_sub': {'ar': 'بوصلة لاتجاه الكعبة', 'en': 'Compass to the Kaaba'},
     'f_radio': {'ar': 'إذاعة القرآن الكريم', 'en': 'Quran Radio'},
     'f_radio_sub': {'ar': 'بث مباشر', 'en': 'Live stream'},
 
@@ -116,6 +118,40 @@ class S {
     'tasbeeh_none': {'ar': 'لسه مفيش عدّ في الفترة دي', 'en': 'No counts in this period yet'},
     'tasbeeh_private': {'ar': 'عدّك محفوظ على موبايلك بس ومش بيتبعت لحد', 'en': 'Your counts stay on your phone only'},
     'tasbeeh_widget': {'ar': 'تسبيحك النهارده', 'en': 'Your tasbeeh today'},
+
+    // القبلة
+    'qibla_facing': {'ar': 'إنت في اتجاه القبلة', 'en': 'You are facing the Qibla'},
+    'qibla_turn_right': {'ar': 'لف يمين', 'en': 'Turn right'},
+    'qibla_turn_left': {'ar': 'لف شمال', 'en': 'Turn left'},
+    'qibla_waiting': {'ar': 'البوصلة بتشتغل…', 'en': 'Starting the compass…'},
+    'qibla_no_sensor': {
+      'ar': 'موبايلك مفيهوش حساس بوصلة، فالدايرة ثابتة والشمال فوق. القبلة ناحية {dir}',
+      'en': 'Your phone has no compass sensor, so the dial is fixed with north up. The Qibla is to the {dir}'
+    },
+    'qibla_calibrate': {
+      'ar': 'البوصلة محتاجة ضبط: حرّك الموبايل في الهوا على شكل رقم 8 كذا مرة',
+      'en': 'The compass needs calibrating: move your phone in a figure 8 a few times'
+    },
+    'qibla_tip': {
+      'ar': 'خلّي الموبايل مفرود على كفّك، وبعيد عن الحديد والمغناطيس وجراب المغناطيس',
+      'en': 'Hold your phone flat, away from metal, magnets and magnetic cases'
+    },
+    'qibla_bearing': {'ar': 'اتجاه القبلة', 'en': 'Qibla direction'},
+    'qibla_your_heading': {'ar': 'اتجاه موبايلك', 'en': 'Your heading'},
+    'qibla_from_north': {'ar': 'من الشمال', 'en': 'from north'},
+    'qibla_distance': {'ar': 'المسافة للكعبة', 'en': 'Distance to the Kaaba'},
+    'qibla_km': {'ar': 'كيلومتر', 'en': 'kilometres'},
+    'qibla_place': {'ar': 'مكانك', 'en': 'Your location'},
+    'qibla_update': {'ar': 'حدّد مكاني', 'en': 'Locate me'},
+    'qibla_located': {'ar': 'اتحدّد مكانك واتظبطت القبلة عليه', 'en': 'Location updated and the Qibla adjusted'},
+    'qibla_dir_0': {'ar': 'الشمال', 'en': 'north'},
+    'qibla_dir_1': {'ar': 'الشمال الشرقي', 'en': 'northeast'},
+    'qibla_dir_2': {'ar': 'الشرق', 'en': 'east'},
+    'qibla_dir_3': {'ar': 'الجنوب الشرقي', 'en': 'southeast'},
+    'qibla_dir_4': {'ar': 'الجنوب', 'en': 'south'},
+    'qibla_dir_5': {'ar': 'الجنوب الغربي', 'en': 'southwest'},
+    'qibla_dir_6': {'ar': 'الغرب', 'en': 'west'},
+    'qibla_dir_7': {'ar': 'الشمال الغربي', 'en': 'northwest'},
 
     // الإذاعة
     'radio_play': {'ar': 'تشغيل', 'en': 'Play'},

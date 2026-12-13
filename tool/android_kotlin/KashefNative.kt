@@ -48,6 +48,7 @@ object KashefNative {
     fun register(activity: Activity, engine: FlutterEngine) {
         val ctx = activity.applicationContext
         createChannels(ctx)
+        Compass.register(ctx, engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             try {
                 when (call.method) {

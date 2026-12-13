@@ -21,6 +21,7 @@ class Feature {
 const features = <Feature>[
   Feature('quran', Icons.menu_book_rounded),
   Feature('prayer', Icons.access_time_filled_rounded),
+  Feature('qibla', Icons.explore_rounded),
   Feature('morning', Icons.wb_sunny_rounded),
   Feature('evening', Icons.nightlight_round),
   Feature('tasbeeh', Icons.touch_app_rounded),
