@@ -7,6 +7,7 @@ import '../content/book_screen.dart';
 import '../features.dart';
 import '../l10n/strings.dart';
 import '../prayer/prayer_screen.dart';
+import '../qibla/qibla_screen.dart';
 import '../quran/quran_screen.dart';
 import '../radio/radio_screen.dart';
 import '../tasbeeh/tasbeeh_screen.dart';
@@ -17,6 +18,7 @@ import '../theme.dart';
 Widget screenFor(Feature f, AppState state) => switch (f.id) {
       'quran' => const QuranScreen(),
       'prayer' => const PrayerScreen(),
+      'qibla' => const QiblaScreen(),
       'tasbeeh' => const TasbeehScreen(),
       'radio' => const RadioScreen(),
       'calculator' => const CalculatorScreen(),
