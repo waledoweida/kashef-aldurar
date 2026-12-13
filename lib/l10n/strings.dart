@@ -133,8 +133,8 @@ class S {
       'en': 'The compass needs calibrating: move your phone in a figure 8 a few times'
     },
     'qibla_tip': {
-      'ar': 'خلّي الموبايل مفرود على كفّك، وبعيد عن الحديد والمغناطيس وجراب المغناطيس',
-      'en': 'Hold your phone flat, away from metal, magnets and magnetic cases'
+      'ar': 'امسك الموبايل زي ما تحب، نايم على كفّك أو واقف قدامك، وبعيد عن الحديد والمغناطيس وجراب المغناطيس',
+      'en': 'Hold your phone flat or upright in front of you, away from metal, magnets and magnetic cases'
     },
     'qibla_bearing': {'ar': 'اتجاه القبلة', 'en': 'Qibla direction'},
     'qibla_your_heading': {'ar': 'اتجاه موبايلك', 'en': 'Your heading'},

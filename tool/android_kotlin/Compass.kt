@@ -15,6 +15,9 @@ import io.flutter.plugin.common.EventChannel
  * وشاشة القبلة مفتوحة بس؛ الشاشة بتلغي الاشتراك لما التطبيق يروح في الخلفية فالحساسات بتقف عشان البطارية.
  * الأفضل حساس الدوران (Rotation Vector) لأنه بيجمع الجيروسكوب والمغناطيس فبيبقى ثابت؛
  * لو مش موجود بنحسب من حساس الجاذبية والمغناطيس.
+ *
+ * بنبعت مصفوفة الدوران والانحراف المغناطيسي، والاتجاه نفسه بيتحسب في Dart (forwardHeading في
+ * lib/qibla/qibla.dart) عشان يشتغل والموبايل نايم على كفّك أو واقف قدام وشّك.
  */
 object Compass {
     private const val CHANNEL = "kashef/compass"
@@ -40,7 +43,6 @@ object Compass {
                 val declination = GeomagneticField(lat, lng, 0f, System.currentTimeMillis()).declination
 
                 val r = FloatArray(9)
-                val o = FloatArray(3)
                 val g = FloatArray(3)
                 val m = FloatArray(3)
                 var hasG = false
@@ -70,9 +72,12 @@ object Compass {
                         val now = SystemClock.elapsedRealtime()
                         if (now - last < 40) return
                         last = now
-                        SensorManager.getOrientation(r, o)
-                        val heading = (Math.toDegrees(o[0].toDouble()) + declination + 360.0) % 360.0
-                        events.success(mapOf("heading" to heading, "accuracy" to accuracy))
+                        // الحساب نفسه في lib/qibla/qibla.dart (forwardHeading) عشان يبقى متجرّب هناك
+                        events.success(mapOf(
+                            "r" to r.map { it.toDouble() },
+                            "declination" to declination.toDouble(),
+                            "accuracy" to accuracy,
+                        ))
                     }
 
                     override fun onAccuracyChanged(s: Sensor, a: Int) {
