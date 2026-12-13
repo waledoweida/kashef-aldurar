@@ -20,7 +20,7 @@ String shortTime(DateTime t) {
   return '$h:${t.minute.toString().padLeft(2, '0')}';
 }
 
-/// العدد مع الكلمة بالعربي المظبوط: 1 دقيقة، دقيقتين، 3 دقايق، 11 دقيقة
+/// العدد مع الكلمة بالفصحى: دقيقة واحدة، دقيقتان، 3 دقائق، 11 دقيقة
 String _countAr(int n, String one, String two, String few) {
   if (n == 1) return one;
   if (n == 2) return two;
@@ -37,11 +37,11 @@ String remainingText(Duration d) {
     if (h == 0) return '$m min';
     return m == 0 ? '$h h' : '$h h $m min';
   }
-  final hs = _countAr(h, 'ساعة', 'ساعتين', 'ساعات');
-  final ms = _countAr(m, 'دقيقة', 'دقيقتين', 'دقايق');
-  if (h == 0) return mins == 1 ? '1 دقيقة' : ms;
-  if (m == 0) return h == 1 ? '1 ساعة' : hs;
-  return '${h == 1 ? '1 ساعة' : hs} و${m == 1 ? 'دقيقة' : ms}';
+  final hs = _countAr(h, 'ساعة', 'ساعتان', 'ساعات');
+  final ms = _countAr(m, 'دقيقة', 'دقيقتان', 'دقائق');
+  if (h == 0) return mins == 1 ? 'دقيقة واحدة' : ms;
+  if (m == 0) return h == 1 ? 'ساعة واحدة' : hs;
+  return '${h == 1 ? 'ساعة' : hs} و${m == 1 ? 'دقيقة' : ms}';
 }
 
 /// أذكار الصباح من الفجر للضهر، والمساء من العصر للعشاء (نفس أوقات التذكير اللي في الإعدادات تقريبًا)

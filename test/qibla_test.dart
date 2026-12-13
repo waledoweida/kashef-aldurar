@@ -111,7 +111,7 @@ void main() {
 
       ctrl.add(const CompassReading(90, 3));
       await tester.pump();
-      expect(guide(tester), 'لف يمين ${degrees(46)}');
+      expect(guide(tester), 'استدر يمينًا ${degrees(46)}');
       ctrl.add(const CompassReading(200, 3));
       await tester.pump();
       // التنعيم: أول قراية بتتاخد زي ما هي، وبعدها الإبرة بتقرّب بالتدريج
@@ -119,12 +119,12 @@ void main() {
         ctrl.add(const CompassReading(200, 3));
         await tester.pump();
       }
-      expect(guide(tester), 'لف شمال ${degrees(64)}');
+      expect(guide(tester), 'استدر يسارًا ${degrees(64)}');
       for (var i = 0; i < 60; i++) {
         ctrl.add(const CompassReading(137, 3));
         await tester.pump();
       }
-      expect(guide(tester), 'إنت في اتجاه القبلة');
+      expect(guide(tester), 'أنت في اتجاه القبلة');
       expect(find.byKey(const ValueKey('qibla_calibrate')), findsNothing);
       ctrl.add(const CompassReading(137, 1));
       await tester.pump();
@@ -144,15 +144,15 @@ void main() {
       }
 
       await hold(136);
-      expect(guide(tester), 'إنت في اتجاه القبلة');
+      expect(guide(tester), 'أنت في اتجاه القبلة');
       await hold(141); // 5 درجات: لسه جوه
-      expect(guide(tester), 'إنت في اتجاه القبلة');
+      expect(guide(tester), 'أنت في اتجاه القبلة');
       await hold(146); // 10 درجات: طلعت
-      expect(guide(tester), 'لف شمال ${degrees(10)}');
+      expect(guide(tester), 'استدر يسارًا ${degrees(10)}');
       await hold(141); // 5 درجات وإنت راجع: لسه برّه لحد ما توصل لـ3
-      expect(guide(tester), 'لف شمال ${degrees(5)}');
+      expect(guide(tester), 'استدر يسارًا ${degrees(5)}');
       await hold(138);
-      expect(guide(tester), 'إنت في اتجاه القبلة');
+      expect(guide(tester), 'أنت في اتجاه القبلة');
     });
 
     testWidgets('البوصلة بتقف لما التطبيق يروح في الخلفية وترجع لما يرجع', (tester) async {

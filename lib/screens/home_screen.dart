@@ -47,11 +47,11 @@ class HomeScreen extends StatelessWidget {
             itemCount: features.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              // ارتفاع ثابت بدل نسبة: النسبة كانت بتخلي الكارت أقصر من محتواه في الموبايلات الضيقة.
-              // وبيكبر مع خط الموبايل الكبير، عشان العنوان والسطر الصغير مايخرجوش برّه الكارت.
-              mainAxisExtent: 184 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              // كروت قصيرة (أيقونة واسم بس) عشان الرئيسية ماتطولش. الارتفاع ثابت وبيكبر مع خط الموبايل
+              // الكبير، عشان الاسم لو نزل سطرين مايخرجش برّه الكارت.
+              mainAxisExtent: 118 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6),
             ),
             itemBuilder: (context, i) => FeatureCard(feature: features[i]),
           ),
@@ -68,48 +68,44 @@ class FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      key: ValueKey('card_${feature.id}'),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          // كل فتحة ميزة بتتعدّ للوحة التحكم من نفس المكان، فمفيش ميزة تتنسي
-          Analytics.feature(feature.id);
-          Navigator.push(context, MaterialPageRoute(builder: (_) => screenFor(feature, AppScope.of(context))));
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const RadialGradient(colors: [AppColors.green, AppColors.greenDark]),
-                border: Border.all(color: AppColors.gold, width: 2.5),
-                boxShadow: [
-                  BoxShadow(color: AppColors.gold.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))
-                ],
+    // الوصف القصير مش ظاهر في الكارت عشان يفضل صغير، لكن قارئ الشاشة بيقوله
+    return Semantics(
+      hint: S.t(feature.subtitleKey),
+      child: Card(
+        key: ValueKey('card_${feature.id}'),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            // كل فتحة ميزة بتتعدّ للوحة التحكم من نفس المكان، فمفيش ميزة تتنسي
+            Analytics.feature(feature.id);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => screenFor(feature, AppScope.of(context))));
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(colors: [AppColors.green, AppColors.greenDark]),
+                  border: Border.all(color: AppColors.gold, width: 2),
+                  boxShadow: [
+                    BoxShadow(color: AppColors.gold.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))
+                  ],
+                ),
+                child: Icon(feature.icon, color: AppColors.goldLight, size: 24),
               ),
-              child: Icon(feature.icon, color: AppColors.goldLight, size: 30),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              S.t(feature.titleKey),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              S.t(feature.subtitleKey),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
-            ),
-          ]),
+              const SizedBox(height: 8),
+              Text(
+                S.t(feature.titleKey),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 13.5, height: 1.3),
+              ),
+            ]),
+          ),
         ),
       ),
     );

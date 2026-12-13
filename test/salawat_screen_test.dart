@@ -32,7 +32,7 @@ void main() {
     await tapButton(tester, 2);
     expect(textOf(tester, 'salawat_today'), '2');
     expect(textOf(tester, 'salawat_total'), '2');
-    expect(textOf(tester, 'salawat_remaining'), 'فاضل 999,998');
+    expect(textOf(tester, 'salawat_remaining'), 'المتبقي 999,998');
     expect(find.byKey(const ValueKey('salawat_goal_done')), findsNothing);
 
     await tapButton(tester, 1);
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('salawat_milestone')), findsOneWidget);
     expect(find.text('1,000'), findsWidgets);
-    await tester.tap(find.text('كمّل'));
+    await tester.tap(find.text('متابعة'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('salawat_milestone')), findsNothing);
     await goBack(tester);
@@ -76,7 +76,7 @@ void main() {
 
     await goBack(tester); // يقفل الإعدادات
     expect(textOf(tester, 'salawat_form_text'), salawatForms.last.text);
-    expect(textOf(tester, 'salawat_goal'), 'هدفك النهارده 500');
+    expect(textOf(tester, 'salawat_goal'), 'هدفك اليوم 500');
     await goBack(tester);
   });
 

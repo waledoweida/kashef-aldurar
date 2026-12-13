@@ -103,7 +103,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pumpAndSettle();
     expect(find.byType(RecitationDownloadsScreen), findsOneWidget);
-    expect(find.textContaining('لسه ماحمّلتش'), findsOneWidget);
+    expect(find.textContaining('لم تحمّل أي سورة'), findsOneWidget);
     await goBack(tester);
     await goBack(tester);
   });
