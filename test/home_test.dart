@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kashef_aldurar/calculator/metal_prices.dart';
 import 'package:kashef_aldurar/app_scope.dart';
 import 'package:kashef_aldurar/features.dart';
 import 'package:kashef_aldurar/l10n/strings.dart';
@@ -16,6 +17,7 @@ Future<void> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}}
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues(prefs);
   UpdateService.enabled = false;
+  MetalPriceService.fetcher = (_) async => null; // مفيش نت في الاختبارات
   final state = AppState.create(await SharedPreferences.getInstance(), firebaseReady: false);
   await tester.pumpWidget(KashefApp(state: state));
   await tester.pumpAndSettle();

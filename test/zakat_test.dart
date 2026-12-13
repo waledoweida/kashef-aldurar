@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kashef_aldurar/calculator/metal_prices.dart';
 import 'package:kashef_aldurar/calculator/zakat.dart';
 import 'package:kashef_aldurar/services/remote_settings.dart';
 
@@ -40,8 +41,7 @@ void main() {
     test('نقود + دهب + فضة + تجارة، والزكاة 2.5% من المجموع', () {
       final r = calculateZakat(const ZakatInput(
         cash: 200000,
-        goldGrams: 50,
-        goldKarat: 24,
+        gold: [GoldHolding(24, 50)],
         silverGrams: 1000,
         tradeGoods: 100000,
         goldPrice: 4000,
@@ -56,15 +56,45 @@ void main() {
     test('دهب عيار 21 بيتحسب بالدهب الخالص اللي فيه', () {
       expect(pureGold(24, 21), 21);
       expect(pureGold(100, 18), 75);
-      final r = calculateZakat(const ZakatInput(goldGrams: 100, goldKarat: 21, goldPrice: 4000));
+      final r = calculateZakat(const ZakatInput(gold: [GoldHolding(21, 100)], goldPrice: 4000));
       // 100 جرام عيار 21 = 87.5 جرام خالص = 350000، فوق نصاب 85 جرام
       expect(r.goldValue, 350000);
       expect(r.zakat, 8750);
     });
 
     test('دهب عيار 21 أقل من النصاب الخالص: 95 جرام = 83.1 خالص', () {
-      final r = calculateZakat(const ZakatInput(goldGrams: 95, goldKarat: 21, goldPrice: 4000));
+      final r = calculateZakat(const ZakatInput(gold: [GoldHolding(21, 95)], goldPrice: 4000));
       expect(r.reachesNisab, isFalse);
+    });
+
+    test('كذا عيار مع بعض: كل عيار بوزنه وسعره', () {
+      // 10 جرام 24 + 40 جرام 21 + 20 جرام 18، وسعر 24 = 4000
+      final r = calculateZakat(const ZakatInput(
+        gold: [GoldHolding(24, 10), GoldHolding(21, 40), GoldHolding(18, 20)],
+        goldPrice: 4000,
+      ));
+      expect(r.goldValue, 40000 + 140000 + 60000);
+      expect(r.pureGoldGrams, 10 + 35 + 15);
+      // 60 جرام خالص أقل من نصاب 85
+      expect(r.reachesNisab, isFalse);
+    });
+
+    test('سعر عيار مكتوب بيغلب على المحسوب من 24', () {
+      const i = ZakatInput(gold: [GoldHolding(21, 100)], goldPrice: 4000, karatPrices: {21: 3600});
+      expect(i.priceFor(21), 3600);
+      expect(i.priceFor(18), 3000);
+      expect(calculateZakat(i).goldValue, 360000);
+    });
+
+    test('سعر عيار من غير سعر 24 والنصاب على الفضة: بيحسب عادي', () {
+      final r = calculateZakat(const ZakatInput(
+        gold: [GoldHolding(21, 100)],
+        karatPrices: {21: 3500},
+        silverPrice: 50,
+        basis: NisabBasis.silver,
+      ));
+      expect(r.ok, isTrue);
+      expect(r.goldValue, 350000);
     });
 
     test('مفيش مال خالص: صفر من غير مشكلة', () {
@@ -89,6 +119,18 @@ void main() {
       expect(r.problem, ZakatProblem.missingMetalPrice);
     });
 
+    test('دهب من عيار مالوش سعر ولا سعر 24', () {
+      final r =
+          calculateZakat(const ZakatInput(gold: [GoldHolding(18, 10)], silverPrice: 50, basis: NisabBasis.silver));
+      expect(r.problem, ZakatProblem.missingMetalPrice);
+    });
+
+    test('وزن أو سعر عيار سالب', () {
+      expect(
+          calculateZakat(const ZakatInput(gold: [GoldHolding(21, -1)], goldPrice: 4000)).problem, ZakatProblem.invalid);
+      expect(calculateZakat(const ZakatInput(goldPrice: 4000, karatPrices: {21: -3})).problem, ZakatProblem.invalid);
+    });
+
     test('أرقام سالبة أو مش أرقام', () {
       expect(calculateZakat(const ZakatInput(cash: -5, goldPrice: 4000)).problem, ZakatProblem.invalid);
       expect(calculateZakat(const ZakatInput(cash: double.nan, goldPrice: 4000)).problem, ZakatProblem.invalid);
@@ -104,5 +146,31 @@ void main() {
     expect(RemoteSettings.fromMap({}).goldPrice, 0);
     final back = RemoteSettings.fromMap(const RemoteSettings(goldPrice: 4000, silverPrice: 50).toMap());
     expect((back.goldPrice, back.silverPrice), (4000, 50));
+  });
+
+  group('أسعار السوق', () {
+    test('سعر الأونصة بيتحول لسعر الجرام', () {
+      const body = '{"date":"2026-12-13","xau":{"egp":124413.9,"usd":2600}}';
+      final o = MetalPriceService.parseOunce(body, 'xau', 'egp')!;
+      expect(o.date, '2026-12-13');
+      expect((o.ounce / troyOunceGrams).round(), 4000);
+    });
+
+    test('ملف مش مفهوم أو عملة مش موجودة: null', () {
+      expect(MetalPriceService.parseOunce('<html>', 'xau', 'egp'), isNull);
+      expect(MetalPriceService.parseOunce('{"xau":{"usd":1}}', 'xau', 'egp'), isNull);
+      expect(MetalPriceService.parseOunce('{"xau":{"egp":-1}}', 'xau', 'egp'), isNull);
+      expect(MetalPriceService.parseOunce('{"xau":{"egp":"x"}}', 'xau', 'egp'), isNull);
+    });
+
+    test('العملة من بلد الموبايل', () {
+      expect(currencyForCountry('SA'), 'sar');
+      expect(currencyForCountry('eg'), 'egp');
+      expect(currencyForCountry(null), 'egp');
+      expect(currencyForCountry('ZZ'), 'egp');
+      for (final c in ['egp', 'sar', 'usd', 'eur', 'try']) {
+        expect(zakatCurrencies.containsKey(c), isTrue);
+      }
+    });
   });
 }

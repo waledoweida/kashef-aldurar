@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/calculator/calculator_screen.dart';
+import 'package:kashef_aldurar/calculator/metal_prices.dart';
 import 'package:kashef_aldurar/l10n/strings.dart';
 
 import 'home_test.dart' show pumpApp, openFeature;
@@ -89,6 +90,78 @@ void main() {
     await calc(tester);
     await seeResult(tester, 'zakat_result');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('كذا عيار: كل عيار بوزنه وسعره', (tester) async {
+    await pumpApp(tester, prefs: {'zakat_auto_prices': false});
+    await openFeature(tester, 'calculator');
+    await fill(tester, 'zakat_gold_0', '10');
+    await seeResult(tester, 'gold_add');
+    await tester.tap(find.byKey(const ValueKey('gold_add')));
+    await tester.pumpAndSettle();
+    // السطر الجديد بياخد أول عيار مش مستخدم (22)، نغيّره لـ 18
+    await seeResult(tester, 'gold_karat_1');
+    await tester.tap(find.byKey(const ValueKey('gold_karat_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('18').last);
+    await tester.pumpAndSettle();
+    await fill(tester, 'zakat_gold_1', '80');
+    await seeResult(tester, 'gold_add');
+    await tester.tap(find.byKey(const ValueKey('gold_add')));
+    await tester.pumpAndSettle();
+    await fill(tester, 'zakat_gold_2', '20');
+    await fill(tester, 'zakat_gold_price', '4000');
+    await tester.pump();
+    // سعر 18 فاضي بيتحسب من 24 (3,000)، وسعر 22 نكتبه بإيدنا
+    await seeResult(tester, 'zakat_price_18');
+    expect(find.text('3,000'), findsOneWidget);
+    await fill(tester, 'zakat_price_22', '3600');
+    await calc(tester);
+    await seeResult(tester, 'zakat_result');
+    // 10×4000 + 80×3000 + 20×3600 = 352,000 ← زكاة 8,800 (خالص 10+60+18.3 فوق نصاب 85)
+    expect(tester.widget<Text>(find.byKey(const ValueKey('zakat_amount'))).data, '8,800');
+  });
+
+  testWidgets('شيل عيار', (tester) async {
+    await pumpApp(tester, prefs: {'zakat_auto_prices': false});
+    await openFeature(tester, 'calculator');
+    await seeResult(tester, 'gold_add');
+    await tester.tap(find.byKey(const ValueKey('gold_add')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('zakat_gold_1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('gold_remove_1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('zakat_gold_1')), findsNothing);
+    expect(find.byKey(const ValueKey('gold_remove_0')), findsNothing);
+  });
+
+  testWidgets('سعر السوق بيتجاب أوتوماتيك بالعملة', (tester) async {
+    final asked = <String>[];
+    await pumpApp(tester, prefs: {'zakat_currency': 'sar'});
+    MetalPriceService.fetcher = (c) async {
+      asked.add(c);
+      return MetalPrices(gold24: 300, silver: 3.5, currency: c, date: '2026-12-13');
+    };
+    await openFeature(tester, 'calculator');
+    await tester.pumpAndSettle();
+    expect(asked, ['sar']);
+    await seeResult(tester, 'zakat_gold_price');
+    expect(find.text('300'), findsOneWidget);
+    expect(find.text('3.5'), findsOneWidget);
+    expect(find.textContaining('2026-12-13'), findsOneWidget);
+
+    // المستخدم عدّل السعر: الحالة تبقى «كاتبه بنفسك»
+    await fill(tester, 'zakat_gold_price', '310');
+    await tester.pump();
+    expect(find.text(S.t('zakat_prices_manual')), findsOneWidget);
+  });
+
+  testWidgets('من غير نت: رسالة إنه يكتب السعر بنفسه', (tester) async {
+    await pumpApp(tester);
+    await openFeature(tester, 'calculator');
+    await tester.pumpAndSettle();
+    await seeResult(tester, 'prices_status');
+    expect(find.text(S.t('zakat_prices_failed')), findsOneWidget);
   });
 
   testWidgets('بالإنجليزي', (tester) async {

@@ -113,11 +113,13 @@ class _InheritanceScreenState extends State<InheritanceScreen> {
           for (final g in _groups.entries) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-              child: Text(S.t(g.key), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              child: Text(S.t(g.key),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
             Card(
               child: Column(children: [
-                for (final h in g.value) _HeirRow(heir: h, count: _counts[h] ?? 0, max: _max(h), onChanged: (v) => _set(h, v)),
+                for (final h in g.value)
+                  _HeirRow(heir: h, count: _counts[h] ?? 0, max: _max(h), onChanged: (v) => _set(h, v)),
               ]),
             ),
           ],
@@ -218,7 +220,8 @@ class _InheritanceResultView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(S.t('inh_result'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(S.t('inh_result'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             for (final s in r.shares)
               Padding(
@@ -230,7 +233,8 @@ class _InheritanceResultView extends StatelessWidget {
                       child: Text(s.count > 1 ? '${heirName(s.heir)} (${s.count})' : heirName(s.heir),
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
-                    Text('${s.share}', key: ValueKey('inh_frac_${s.heir.name}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text('${s.share}',
+                        key: ValueKey('inh_frac_${s.heir.name}'), style: const TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(width: 8),
                     Text('${(s.share.value * 100).toStringAsFixed(2)}%', style: muted),
                   ]),
@@ -257,7 +261,8 @@ class _InheritanceResultView extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(S.t('inh_no_share'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              Text(S.t('inh_no_share'),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               for (final e in r.blocked.entries)
                 Padding(
