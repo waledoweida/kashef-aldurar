@@ -166,8 +166,7 @@ InheritanceResult calculateInheritance(Heirs h) {
   // التحقق من المدخلات
   for (final e in h.counts.entries) {
     final max = Heirs.maxCount[e.key];
-    if (e.value < 0 || (max != null && e.value > max))
-      return const InheritanceResult(problem: InheritanceProblem.invalid);
+    if (e.value < 0 || (max != null && e.value > max)) return const InheritanceResult(problem: InheritanceProblem.invalid);
   }
   if (h.has(Heir.husband) && h.has(Heir.wife)) return const InheritanceResult(problem: InheritanceProblem.invalid);
   if (h.counts.values.every((v) => v == 0)) return const InheritanceResult(problem: InheritanceProblem.none);
@@ -228,23 +227,14 @@ InheritanceResult calculateInheritance(Heirs h) {
   }
 
   // المشرّكة: زوج، وأم أو جدة، واتنين أو أكتر إخوة لأم، وإخوة أشقاء ذكور
-  final hasMotherOrGrandmother =
-      h.has(Heir.mother) || c(Heir.maternalGrandmother) > 0 || c(Heir.paternalGrandmother) > 0;
-  if (h.has(Heir.husband) &&
-      hasMotherOrGrandmother &&
-      c(Heir.maternalSibling) >= 2 &&
-      c(Heir.fullBrother) > 0 &&
-      !descendant &&
-      !maleAscendant) {
+  final hasMotherOrGrandmother = h.has(Heir.mother) || c(Heir.maternalGrandmother) > 0 || c(Heir.paternalGrandmother) > 0;
+  if (h.has(Heir.husband) && hasMotherOrGrandmother && c(Heir.maternalSibling) >= 2 && c(Heir.fullBrother) > 0 &&
+      !descendant && !maleAscendant) {
     return InheritanceResult(blocked: blocked, problem: InheritanceProblem.musharraka);
   }
 
   final fixed = <Heir, Frac>{};
-  final siblingsAll = h[Heir.fullBrother] +
-      h[Heir.fullSister] +
-      h[Heir.paternalBrother] +
-      h[Heir.paternalSister] +
-      h[Heir.maternalSibling];
+  final siblingsAll = h[Heir.fullBrother] + h[Heir.fullSister] + h[Heir.paternalBrother] + h[Heir.paternalSister] + h[Heir.maternalSibling];
 
   // الأزواج
   if (h.has(Heir.husband)) fixed[Heir.husband] = descendant ? Frac(1, 4) : Frac(1, 2);
@@ -315,12 +305,8 @@ InheritanceResult calculateInheritance(Heirs h) {
   List<Heir>? asaba;
   for (final g in asabaGroups) {
     final male = g.first;
-    final isMaleLed = male == Heir.son ||
-        male == Heir.sonsSon ||
-        male == Heir.father ||
-        male == Heir.grandfather ||
-        male == Heir.fullBrother ||
-        male == Heir.paternalBrother;
+    final isMaleLed = male == Heir.son || male == Heir.sonsSon || male == Heir.father || male == Heir.grandfather ||
+        male == Heir.fullBrother || male == Heir.paternalBrother;
     if (isMaleLed ? c(male) > 0 : g.every((x) => c(x) > 0)) {
       asaba = g;
       break;
@@ -347,12 +333,8 @@ InheritanceResult calculateInheritance(Heirs h) {
       // الذكر ضعف الأنثى: الأنثى سهم والذكر سهمين
       final male = asaba.first;
       final female = asaba.length > 1 ? asaba[1] : null;
-      final isMaleLed = male == Heir.son ||
-          male == Heir.sonsSon ||
-          male == Heir.father ||
-          male == Heir.grandfather ||
-          male == Heir.fullBrother ||
-          male == Heir.paternalBrother;
+      final isMaleLed = male == Heir.son || male == Heir.sonsSon || male == Heir.father || male == Heir.grandfather ||
+          male == Heir.fullBrother || male == Heir.paternalBrother;
       final maleUnits = isMaleLed ? c(male) * 2 : 0;
       final femaleUnits = isMaleLed ? (female == null ? 0 : c(female)) : c(male);
       final units = maleUnits + femaleUnits;

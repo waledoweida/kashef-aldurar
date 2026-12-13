@@ -230,13 +230,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         if (j != i) _rows[j].karat
     ];
     return Padding(
+      // المفتاح بيمشي مع السطر نفسه، فلو اتشال سطر من النص العيارات اللي بعده ماتتلخبطش
+      key: ObjectKey(row),
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
           width: 104,
           child: DropdownButtonFormField<int>(
             key: ValueKey('gold_karat_$i'),
-            value: row.karat,
+            initialValue: row.karat,
             isDense: true,
             decoration: InputDecoration(
               labelText: S.t('zakat_karat'),
@@ -338,7 +340,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: DropdownButtonFormField<String>(
                 key: const ValueKey('zakat_currency'),
-                value: _currency,
+                initialValue: _currency,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: S.t('zakat_currency'),

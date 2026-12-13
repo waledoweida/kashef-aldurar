@@ -133,6 +133,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('zakat_gold_1')), findsNothing);
     expect(find.byKey(const ValueKey('gold_remove_0')), findsNothing);
+
+    // نشيل السطر اللي في النص: العيار 18 اللي تحته يفضل 18
+    for (var i = 0; i < 2; i++) {
+      await seeResult(tester, 'gold_add');
+      await tester.tap(find.byKey(const ValueKey('gold_add')));
+      await tester.pumpAndSettle();
+    }
+    await seeResult(tester, 'gold_karat_2');
+    await tester.tap(find.byKey(const ValueKey('gold_karat_2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('18').last);
+    await tester.pumpAndSettle();
+    await seeResult(tester, 'gold_remove_1');
+    await tester.tap(find.byKey(const ValueKey('gold_remove_1')));
+    await tester.pumpAndSettle();
+    final karat1 = tester.widget<DropdownButtonFormField<int>>(find.byKey(const ValueKey('gold_karat_1')));
+    expect(karat1.initialValue, 18);
+    expect(find.descendant(of: find.byKey(const ValueKey('gold_karat_1')), matching: find.text('18')), findsOneWidget);
   });
 
   testWidgets('سعر السوق بيتجاب أوتوماتيك بالعملة', (tester) async {
