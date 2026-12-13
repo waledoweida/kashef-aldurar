@@ -194,25 +194,32 @@ class ContentItemCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                   ] else if (counter)
-                    TextButton.icon(
-                      key: ValueKey('count_${item.id}'),
-                      onPressed: finished ? null : () => _tapCounter(store),
-                      icon: Icon(finished ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded),
-                      label: Text(S.t(finished ? 'content_done' : 'content_mark_read')),
+                    // Flexible عشان الكلمة لو طولت على موبايل ضيق تتقص بدل ما الصف يطلع برّه الشاشة
+                    Flexible(
+                      child: TextButton.icon(
+                        key: ValueKey('count_${item.id}'),
+                        onPressed: finished ? null : () => _tapCounter(store),
+                        icon: Icon(finished ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded),
+                        label:
+                            Text(S.t(finished ? 'content_done' : 'content_mark_read'), overflow: TextOverflow.ellipsis),
+                      ),
                     ),
                   if (markKind != null)
-                    FilterChip(
-                      key: ValueKey('mark_${item.id}'),
-                      label: Text(markLabel ?? ''),
-                      selected: store.isMarked(bookId, markKind!, item.id),
-                      selectedColor: AppColors.gold.withValues(alpha: 0.25),
-                      onSelected: (v) => store.setMarked(bookId, markKind!, item.id, v),
+                    Flexible(
+                      child: FilterChip(
+                        key: ValueKey('mark_${item.id}'),
+                        label: Text(markLabel ?? '', overflow: TextOverflow.ellipsis),
+                        selected: store.isMarked(bookId, markKind!, item.id),
+                        selectedColor: AppColors.gold.withValues(alpha: 0.25),
+                        onSelected: (v) => store.setMarked(bookId, markKind!, item.id, v),
+                      ),
                     ),
                   const Spacer(),
                   IconButton(
                     key: ValueKey('fav_${item.id}'),
                     tooltip: S.t('content_favorite'),
-                    icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: fav ? AppColors.gold : null),
+                    icon:
+                        Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, color: fav ? AppColors.gold : null),
                     onPressed: () {
                       HapticFeedback.selectionClick();
                       store.toggleFavorite(bookId, item.id);

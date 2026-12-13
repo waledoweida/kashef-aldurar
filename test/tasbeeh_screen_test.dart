@@ -43,7 +43,7 @@ void main() {
     // فاضي: مايتحفظش
     await tester.tap(find.byKey(const ValueKey('tasbeeh_text_save')));
     await tester.pumpAndSettle();
-    expect(find.text('اكتب الذكر الأول'), findsOneWidget);
+    expect(find.text('اكتب الذكر أولًا'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('tasbeeh_text')), 'رَبِّ اغْفِرْ لِي');
     await tester.tap(find.byKey(const ValueKey('tasbeeh_text_save')));
     await tester.pumpAndSettle();
@@ -73,7 +73,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('tasbeeh_text')), 'سُبْحَانَ اللَّهِ');
     await tester.tap(find.byKey(const ValueKey('tasbeeh_text_save')));
     await tester.pumpAndSettle();
-    expect(find.text('الذكر ده موجود قبل كده'), findsOneWidget);
+    expect(find.text('هذا الذكر موجود من قبل'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('tasbeeh_text')), 'رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ');
     await tester.tap(find.byKey(const ValueKey('tasbeeh_text_save')));
     await tester.pumpAndSettle();

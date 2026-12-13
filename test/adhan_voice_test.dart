@@ -113,7 +113,7 @@ void main() {
     expect(find.byKey(const ValueKey('voice_system')), findsOneWidget);
     expect(find.byKey(const ValueKey('voice_makkah')), findsNothing);
     expect(find.byKey(const ValueKey('voice_credit_makkah')), findsNothing);
-    expect(find.textContaining('مفيهاش أصوات'), findsOneWidget);
+    expect(find.textContaining('لا يتضمن أصواتًا'), findsOneWidget);
   });
 
   testWidgets('الوضع الليلي وتكبير الخط 1.2 على 360 عرض', (tester) async {
