@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,57 @@ void main() {
       expect(distanceToKaabaKm(30.0444, 31.2357), closeTo(1287, 5));
       expect(distanceToKaabaKm(51.5074, -0.1278), closeTo(4794, 10));
       expect(distanceToKaabaKm(kaabaLat, kaabaLng), closeTo(0, 0.001));
+    });
+
+    // مصفوفة دوران زي اللي بيبعتها أندرويد: لفّة حوالين الأرض (yaw من الشمال مع عقارب الساعة)،
+    // وبعدين رفع راس الموبايل (pitch: 0 نايم، 90 واقف قدامك)، وبعدين ميلة حوالين الشاشة (twist)
+    List<double> rotation(double yaw, double pitch, [double twist = 0]) {
+      List<List<double>> mul(List<List<double>> a, List<List<double>> b) => [
+            for (var i = 0; i < 3; i++)
+              [for (var j = 0; j < 3; j++) a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j]]
+          ];
+      List<List<double>> rz(double d) {
+        final c = math.cos(d * math.pi / 180), s = math.sin(d * math.pi / 180);
+        return [
+          [c, s, 0],
+          [-s, c, 0],
+          [0, 0, 1]
+        ];
+      }
+
+      final c = math.cos(pitch * math.pi / 180), s = math.sin(pitch * math.pi / 180);
+      final rx = [
+        [1.0, 0.0, 0.0],
+        [0.0, c, -s],
+        [0.0, s, c]
+      ];
+      return mul(mul(rz(yaw), rx), rz(twist)).expand((row) => row).toList();
+    }
+
+    test('البوصلة بتقيس اللي قدّامك والموبايل نايم أو واقف أو في النص', () {
+      for (var yaw = 0.0; yaw < 360; yaw += 15) {
+        for (var pitch = 0.0; pitch <= 90; pitch += 5) {
+          expect(turnBy(yaw, forwardHeading(rotation(yaw, pitch))).abs(), lessThan(1e-6),
+              reason: 'yaw $yaw pitch $pitch');
+        }
+      }
+      // وهو واقف قدامك، ميلة الإيد يمين أو شمال ماتغيّرش الاتجاه
+      for (final twist in [-20.0, 20.0]) {
+        expect(turnBy(136, forwardHeading(rotation(136, 90, twist))).abs(), lessThan(1e-6));
+        expect(turnBy(136, forwardHeading(rotation(136, 80, twist))).abs(), lessThan(1));
+      }
+      // وهو نايم، لفّته حوالين الشاشة هي لفّة الاتجاه نفسه
+      expect(forwardHeading(rotation(100, 0, 20)), closeTo(120, 1e-6));
+    });
+
+    test('القراية من أندرويد: الانحراف المغناطيسي، وواقف ولا نايم', () {
+      final flat = CompassReading.fromRotation(rotation(130, 10), 5, 3);
+      expect(flat.heading, closeTo(135, 1e-6));
+      expect(flat.upright, isFalse);
+      final up = CompassReading.fromRotation(rotation(358, 85), 4, 2);
+      expect(up.heading, closeTo(2, 1e-6));
+      expect(up.upright, isTrue);
+      expect(up.accuracy, 2);
     });
 
     test('أقصر لفّة واتجاه الكلام', () {

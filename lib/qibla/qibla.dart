@@ -23,7 +23,8 @@ double qiblaBearing(double lat, double lng) {
 double distanceToKaabaKm(double lat, double lng) {
   const r = 6371.0;
   final dp = _rad(kaabaLat - lat), dl = _rad(kaabaLng - lng);
-  final a = math.pow(math.sin(dp / 2), 2) + math.cos(_rad(lat)) * math.cos(_rad(kaabaLat)) * math.pow(math.sin(dl / 2), 2);
+  final a =
+      math.pow(math.sin(dp / 2), 2) + math.cos(_rad(lat)) * math.cos(_rad(kaabaLat)) * math.pow(math.sin(dl / 2), 2);
   return 2 * r * math.asin(math.sqrt(a));
 }
 
@@ -35,9 +36,32 @@ int compassPoint(double bearing) => ((bearing % 360) / 45).round() % 8;
 
 /// قراية البوصلة: الاتجاه من الشمال الحقيقي، ودقّة الحساس (0 مش موثوق، 1 ضعيف، 2 متوسط، 3 عالي)
 class CompassReading {
+  /// الاتجاه اللي قدّامك من الشمال الحقيقي: راس الموبايل لو نايم، وضهره لو واقف قدام وشّك
   final double heading;
   final int accuracy;
-  const CompassReading(this.heading, this.accuracy);
+
+  /// الموبايل واقف قدامك (زي ما بتصوّر) مش نايم على كفّك
+  final bool upright;
+  const CompassReading(this.heading, this.accuracy, {this.upright = false});
+
+  /// من مصفوفة الدوران اللي بيبعتها أندرويد (SensorManager.getRotationMatrix، 9 أرقام)
+  /// والانحراف المغناطيسي للمكان
+  factory CompassReading.fromRotation(List<double> r, double declination, int accuracy) =>
+      CompassReading((forwardHeading(r) + declination + 720) % 360, accuracy, upright: r[8] < 0.5);
+}
+
+/// الاتجاه اللي «قدّامك» من الشمال المغناطيسي، سواء الموبايل نايم على كفّك أو واقف قدام وشّك.
+///
+/// r بتحوّل من محاور الموبايل لمحاور الأرض (X شرق، Y شمال، Z فوق): العمود 1 هو راس الموبايل والعمود 2
+/// هو الشاشة، وr[8] قد إيه الشاشة باصّة لفوق (1 نايم، 0 واقف). لما الموبايل نايم راسه هي اللي بتشاور
+/// قدّام، ولما يقف ضهره (عكس الشاشة) هو اللي بيشاور قدّام. بناخد الاتنين على الأرض، الراس بوزن f²
+/// والضهر بوزن 1 - f²: وأنت بترفع الموبايل الاتنين بيشاوروا لنفس الناحية فمفيش قفزة، ووهو واقف
+/// ميلة الإيد يمين أو شمال ماتغيّرش الاتجاه. (getOrientation العادية بتلخبط أول ما الموبايل يقف.)
+double forwardHeading(List<double> r) {
+  final f = math.pow(r[8].clamp(0.0, 1.0), 2).toDouble();
+  final east = f * r[1] - (1 - f) * r[2];
+  final north = f * r[4] - (1 - f) * r[5];
+  return (math.atan2(east, north) * 180 / math.pi + 360) % 360;
 }
 
 /// البوصلة من كود أندرويد (tool/android_kotlin/Compass.kt). الكود هناك بيصحّح الانحراف المغناطيسي
@@ -53,7 +77,9 @@ class Compass {
     if (kIsWeb) return Stream.error('no_sensor');
     return _ch.receiveBroadcastStream({'lat': lat, 'lng': lng}).map((e) {
       final m = e as Map;
-      return CompassReading((m['heading'] as num).toDouble(), (m['accuracy'] as num?)?.toInt() ?? 3);
+      final r = (m['r'] as List).map((v) => (v as num).toDouble()).toList();
+      final accuracy = (m['accuracy'] as num?)?.toInt() ?? 3;
+      return CompassReading.fromRotation(r, (m['declination'] as num?)?.toDouble() ?? 0, accuracy);
     });
   }
 }
