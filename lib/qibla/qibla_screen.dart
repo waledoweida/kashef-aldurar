@@ -27,9 +27,13 @@ String degrees(Object n) => '\u200E$n°\u200E';
 /// فرق الدرجات اللي بنعتبره «في اتجاه القبلة»
 const facingTolerance = 3.0;
 
+/// بعد ما توصل للقبلة، مانقولش إنك خرجت منها غير لما تبعد أكتر من كده،
+/// عشان رعشة الإيد حوالين الحد ماتخليش الموبايل يهتز كل شوية
+const leaveTolerance = 6.0;
+
 enum _Status { waiting, live, noSensor }
 
-class _QiblaScreenState extends State<QiblaScreen> {
+class _QiblaScreenState extends State<QiblaScreen> with WidgetsBindingObserver {
   PrayerSettings? _prayer;
   StreamSubscription<CompassReading>? _sub;
   _Status _status = _Status.waiting;
@@ -47,15 +51,28 @@ class _QiblaScreenState extends State<QiblaScreen> {
     if (_prayer == null) {
       _prayer = AppScope.of(context).prayer;
       _prayer!.addListener(_onPlace);
+      WidgetsBinding.instance.addObserver(this);
       _listen();
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _prayer?.removeListener(_onPlace);
     _sub?.cancel();
     super.dispose();
+  }
+
+  /// الحساسات بتقف أول ما التطبيق يروح في الخلفية أو الشاشة تتقفل عشان البطارية، وترجع لما يرجع
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_sub == null) _listen();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _sub?.cancel();
+      _sub = null;
+    }
   }
 
   void _onPlace() {
@@ -80,7 +97,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
     final prev = _unwrapped;
     // تنعيم بسيط: الإبرة تمشي بهدوء من غير رعشة، ومن غير تأخير يحسّ بيه المستخدم
     final next = prev == null ? r.heading : prev + turnBy(prev, r.heading) * 0.25;
-    final facing = turnBy(next, _qibla).abs() <= facingTolerance;
+    final off = turnBy(next, _qibla).abs();
+    final facing = _wasFacing ? off <= leaveTolerance : off <= facingTolerance;
     if (facing && !_wasFacing) {
       HapticFeedback.mediumImpact();
       Analytics.action('qibla', 'found');
@@ -110,7 +128,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
     final live = _status == _Status.live;
     final heading = live ? _unwrapped! : 0.0;
     final turn = turnBy(heading, qibla);
-    final facing = live && turn.abs() <= facingTolerance;
+    final facing = live && _wasFacing;
     return Scaffold(
       appBar: AppBar(title: Text(S.t('f_qibla'))),
       body: ListView(
@@ -149,8 +167,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                     ),
                   ),
                   // سهم ثابت فوق: ده اتجاه الموبايل
-                  Icon(Icons.arrow_drop_down_rounded,
-                      size: 44, color: facing ? AppColors.green : AppColors.gold),
+                  Icon(Icons.arrow_drop_down_rounded, size: 44, color: facing ? AppColors.green : AppColors.gold),
                 ]),
               );
             }),
@@ -160,7 +177,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
               TextSpan(children: [
                 TextSpan(
                     text: degrees(live ? (heading % 360).round() : qibla.round()),
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: facing ? AppColors.green : null)),
+                    style:
+                        TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: facing ? AppColors.green : null)),
                 TextSpan(
                     text: '  ${S.t(live ? 'qibla_your_heading' : 'qibla_bearing')}',
                     style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
@@ -352,19 +370,25 @@ class _DialPainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..shader = RadialGradient(colors: dark
-                ? const [Color(0xFF1E2A36), Color(0xFF111A23)]
-                : const [Color(0xFFFFFCF3), Color(0xFFF3EAD3)])
+        ..shader = RadialGradient(
+                colors:
+                    dark ? const [Color(0xFF1E2A36), Color(0xFF111A23)] : const [Color(0xFFFFFCF3), Color(0xFFF3EAD3)])
             .createShader(Rect.fromCircle(center: c, radius: r)),
     );
-    canvas.drawCircle(c, r - 1.5, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = accent);
-    canvas.drawCircle(c, r - 8, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = accent.withValues(alpha: 0.5));
+    canvas.drawCircle(
+        c,
+        r - 1.5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = accent);
+    canvas.drawCircle(
+        c,
+        r - 8,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8
+          ..color = accent.withValues(alpha: 0.5));
 
     canvas.save();
     canvas.translate(c.dx, c.dy);
