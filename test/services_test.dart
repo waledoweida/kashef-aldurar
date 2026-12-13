@@ -40,6 +40,16 @@ void main() {
       expect(UpdateService.shouldShow(latest: 0, current: 9, dismissed: null), isFalse);
     });
 
+    test('رقم البناء من الرقم الداخلي: arm64 والشاملة الجديدة 2000 + البناء، والشاملة القديمة البناء نفسه', () {
+      expect(UpdateService.buildFromVersionCode(2039), 39);
+      expect(UpdateService.buildFromVersionCode(2040), 40);
+      expect(UpdateService.buildFromVersionCode(39), 39);
+      expect(UpdateService.buildFromVersionCode(3000), 1000);
+      // نسخة arm64 رقم 39 تشوف إن بناء 40 أحدث منها
+      expect(UpdateService.shouldShow(latest: 40, current: UpdateService.buildFromVersionCode(2039), dismissed: null),
+          isTrue);
+    });
+
     test('الإعدادات مافيهاش أي حقل تحديث إجباري', () {
       final m = const RemoteSettings().toMap();
       expect(m.keys.any((k) => k.toLowerCase().contains('force')), isFalse);

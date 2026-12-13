@@ -18,6 +18,11 @@ class UpdateService {
   /// بيتقفل في اختبار المحاكي عشان نسخة الاختبار رقمها صغير والرسالة كانت هتغطي الشاشة
   static bool enabled = true;
 
+  /// رقم البناء (اللي في لوحة التحكم وفي اسم الملف bN) من الرقم الداخلي اللي أندرويد بيشوفه.
+  /// كل النسخ من بناء 40 وطالع رقمها الداخلي 2000 + رقم البناء (شوف build.yml)، والنسخ الشاملة الأقدم
+  /// كان رقمها الداخلي هو رقم البناء نفسه.
+  static int buildFromVersionCode(int v) => v >= 2000 ? v - 2000 : v;
+
   static bool shouldShow({required int latest, required int current, required int? dismissed}) =>
       latest > 0 && current > 0 && latest > current && dismissed != latest;
 
@@ -25,7 +30,7 @@ class UpdateService {
     if (!enabled || _shownThisRun) return;
     int current;
     try {
-      current = int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
+      current = buildFromVersionCode(int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0);
     } catch (_) {
       return;
     }

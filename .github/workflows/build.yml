@@ -85,10 +85,14 @@ jobs:
           KASHEF_KEY_PASSWORD: ${{ secrets.KASHEF_KEY_PASSWORD }}
         run: |
           set +e
+          # Flutter بيدّي نسخة arm64 رقم داخلي (versionCode) = 2000 + رقم البناء، والشاملة كانت بتاخد رقم البناء بس،
+          # فالشاملة كانت بتبان لأندرويد «أقدم» ومش بتتثبت فوق arm64. دلوقتي التلاتة رقمهم الداخلي 2000 + رقم البناء،
+          # فأي نسخة جديدة بتتثبت فوق أي نسخة قديمة. التطبيق بيطرح الـ 2000 عشان يقارن برقم البناء اللي في لوحة التحكم.
+          VC=$((2000 + BUILD_NUMBER))
           {
-            flutter build apk --release --split-debug-info=build/symbols --build-number=$BUILD_NUMBER &&
+            flutter build apk --release --split-debug-info=build/symbols --build-number=$VC &&
             flutter build apk --release --split-debug-info=build/symbols --split-per-abi --target-platform android-arm64 --build-number=$BUILD_NUMBER &&
-            flutter build appbundle --release --split-debug-info=build/symbols --build-number=$BUILD_NUMBER
+            flutter build appbundle --release --split-debug-info=build/symbols --build-number=$VC
           } 2>&1 | tee build.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
