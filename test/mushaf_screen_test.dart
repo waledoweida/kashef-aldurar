@@ -31,15 +31,6 @@ Future<void> openSurah(WidgetTester tester, int n) async {
   expect(find.byType(MushafReaderScreen), findsOneWidget);
 }
 
-/// الجزء اللي متلوّن (الآية اللي بتتقري) من نص السورة في الصفحة
-List<String> litSpans(WidgetTester tester, int page, int surah) {
-  final rich = tester.widget<Text>(find.byKey(ValueKey('mushaf_text_${page}_$surah'))).textSpan! as TextSpan;
-  return [
-    for (final c in rich.children!)
-      if (c is TextSpan && c.style?.backgroundColor != null) c.text!,
-  ];
-}
-
 Finder pageNo(int p) => find.byKey(ValueKey('mushaf_page_no_$p'));
 
 /// يقلّب للصفحة اللي بعدها: بالعربي الصفحة الجاية على الشمال فبنسحب لليمين، وبالإنجليزي العكس
@@ -130,55 +121,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('الآية اللي بتتقري بتتلوّن، والصفحة بتقلب مع القارئ', (tester) async {
+  testWidgets('المصحف للقراية بس: مفيش تشغيل ولا تلوين حتى لو التلاوة شغالة في الاستماع', (tester) async {
     await openMushaf(tester);
     await openSurah(tester, 1);
-    expect(litSpans(tester, 1, 1), isEmpty);
-    expect(find.byKey(const ValueKey('mushaf_tap_hint')), findsOneWidget);
-    // الفاتحة مفيهاش بسملة قبلها: العنصر 2 = الآية 3
-    Recitation.instance.debugPlaying(SurahIndex.byNumber(1)!, 2);
-    await tester.pumpAndSettle();
-    final m = loadRealMushaf();
-    expect(litSpans(tester, 1, 1), [m.ayat(1)[2]]);
-    expect(find.byType(NowPlayingBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('mushaf_play')), findsNothing);
     expect(find.byKey(const ValueKey('mushaf_tap_hint')), findsNothing);
-    // القارئ كمّل للبقرة: المصحف بيقلب معاه، والبسملة هي اللي متلوّنة
-    Recitation.instance.debugPlaying(SurahIndex.byNumber(2)!, 0);
-    await tester.pumpAndSettle();
-    expect(pageNo(2), findsOneWidget);
-    final bism = tester.widget<Text>(find.byKey(const ValueKey('mushaf_bismillah_2')));
-    expect(bism.style?.backgroundColor, isNotNull);
-    expect(litSpans(tester, 2, 2), isEmpty);
-    Recitation.instance.debugPlaying(SurahIndex.byNumber(2)!, 1);
-    await tester.pumpAndSettle();
-    expect(litSpans(tester, 2, 2), [m.ayat(2)[0]]);
-    // الآية 6 من البقرة في الصفحة 3 (العنصر 6 لأن البسملة الأول)
+    // التلاوة شغالة من تبويب الاستماع: المصحف مايتلوّنش ومايقلبش لوحده ومفيش شريط تشغيل
     Recitation.instance.debugPlaying(SurahIndex.byNumber(2)!, 6);
     await tester.pumpAndSettle();
-    expect(pageNo(m.pageOf(2, 6)), findsOneWidget);
-    expect(litSpans(tester, m.pageOf(2, 6), 2), [m.ayat(2)[5]]);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('لو قلّبت بنفسك لمكان تاني المصحف مايرجعكش للقارئ', (tester) async {
-    await openMushaf(tester);
-    await openSurah(tester, 1);
-    Recitation.instance.debugPlaying(SurahIndex.byNumber(1)!, 0);
-    await tester.pumpAndSettle();
-    await nextPage(tester);
-    await nextPage(tester);
-    expect(pageNo(3), findsOneWidget);
-    Recitation.instance.debugPlaying(SurahIndex.byNumber(1)!, 1);
-    await tester.pumpAndSettle();
-    expect(pageNo(3), findsOneWidget);
-  });
-
-  testWidgets('زرار التشغيل بيبدأ من أول الصفحة ومن غير صوت مايقعش', (tester) async {
-    await openMushaf(tester);
-    await openSurah(tester, 1);
-    await tester.tap(find.byKey(const ValueKey('mushaf_play')));
+    expect(pageNo(1), findsOneWidget);
+    expect(find.byType(NowPlayingBar), findsNothing);
+    final rich = tester.widget<Text>(find.byKey(const ValueKey('mushaf_text_1_1'))).textSpan! as TextSpan;
+    for (final c in rich.children!) {
+      expect((c as TextSpan).style?.backgroundColor, isNull);
+      expect(c.recognizer, isNull);
+    }
+    // الدوس على آية مايشغّلش حاجة
+    Recitation.instance.resetForTest();
+    await tester.tap(find.byKey(const ValueKey('mushaf_text_1_1')));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(Recitation.instance.surah?.number, 1);
+    expect(Recitation.instance.active, isFalse);
     expect(tester.takeException(), isNull);
   });
 

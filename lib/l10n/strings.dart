@@ -379,11 +379,6 @@ class S {
     'quran_reciter': {'ar': 'القارئ', 'en': 'Reciter'},
     'quran_tab_read': {'ar': 'المصحف', 'en': 'Mushaf'},
     'quran_tab_listen': {'ar': 'الاستماع', 'en': 'Listen'},
-    'mushaf_play': {'ar': 'شغّل التلاوة', 'en': 'Play recitation'},
-    'mushaf_tap_hint': {
-      'ar': 'دوس على أي آية عشان التلاوة تبدأ منها',
-      'en': 'Tap any ayah to start the recitation from it'
-    },
     'quran_pick_reciter': {'ar': 'اختار القارئ', 'en': 'Choose a reciter'},
     'quran_ayah': {'ar': 'الآية', 'en': 'Ayah'},
     'quran_ayah_one': {'ar': 'آية', 'en': 'ayah'},
