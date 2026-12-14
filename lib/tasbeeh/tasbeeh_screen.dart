@@ -44,7 +44,8 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
   Future<void> _tap() async {
     final done = await _store!.tap();
     if (done) {
-      HapticFeedback.heavyImpact();
+      // آخر الدورة: اهتزاز حقيقي من الهزاز (HapticFeedback بيبقى مقفول في موبايلات كتير)
+      KashefNative.vibrate(250);
       Analytics.action('tasbeeh', 'round');
     } else {
       HapticFeedback.selectionClick();

@@ -2,6 +2,7 @@ package com.kashefaldurar.kashef_aldurar
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -16,6 +17,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
@@ -37,6 +40,10 @@ object KashefNative {
     const val CH_GENERAL = "kashef_general"
     const val CH_ADHAN = "kashef_adhan"
     const val CH_PINNED = "kashef_pinned"
+    // إشعار الأذان وهو شغال: من غير صوت، لأن الصوت نفسه من AdhanService
+    const val CH_ADHAN_PLAY = "kashef_adhan_play"
+    const val KEY_SILENT = "pr_silent"
+    const val ACTION_TEST_ADHAN = "com.kashefaldurar.kashef_aldurar.TEST_ADHAN"
     const val KEY_VOICE = "pr_voice"
     const val KEY_STOP_LABEL = "pr_stop_label"
     const val KEY_VOICE_CHANNEL = "pr_voice_channel"
@@ -77,6 +84,7 @@ object KashefNative {
                             .putString(KEY_STOP_LABEL, call.argument<String>("stopLabel") ?: "")
                             .putString(KEY_VOICE_CHANNEL, call.argument<String>("voiceChannelName") ?: "")
                             .putBoolean(PrayerAlarms.KEY_ALERTS, alerts)
+                            .putBoolean(KEY_SILENT, call.argument<Boolean>("adhanInSilent") ?: false)
                             .putBoolean(PrayerAlarms.KEY_PINNED, pinned)
                             .putBoolean(PrayerAlarms.KEY_ADHKAR_M, adhkarM)
                             .putBoolean(PrayerAlarms.KEY_ADHKAR_E, adhkarE)
@@ -119,6 +127,41 @@ object KashefNative {
                         stopPreview()
                         result.success(true)
                     }
+                    "adhanStatus" -> {
+                        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(mapOf(
+                            "exact" to (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()),
+                            "battery" to pm.isIgnoringBatteryOptimizations(ctx.packageName),
+                            "notifications" to NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
+                        ))
+                    }
+                    "openExactAlarmSettings" -> {
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            openSettings(activity, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
+                        }
+                        result.success(true)
+                    }
+                    "openAppSettings" -> {
+                        openSettings(activity, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                        result.success(true)
+                    }
+                    "openNotificationSettings" -> {
+                        val i = if (Build.VERSION.SDK_INT >= 26) {
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                        } else {
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                        }
+                        openSettings(activity, i)
+                        result.success(true)
+                    }
+                    "testAdhan" -> {
+                        val secs = (call.argument<Number>("seconds") ?: 30).toLong()
+                        PrayerAlarms.scheduleTest(ctx, System.currentTimeMillis() + secs * 1000,
+                            call.argument<String>("title") ?: "", call.argument<String>("body") ?: "")
+                        askNotificationPermission(activity)
+                        result.success(true)
+                    }
                     "vibrate" -> {
                         vibrate(ctx, (call.argument<Number>("ms") ?: 30).toLong())
                         result.success(true)
@@ -147,6 +190,11 @@ object KashefNative {
         nm.createNotificationChannel(NotificationChannel(CH_GENERAL, if (ar) "تنبيهات عامة" else "General", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_ADHAN, if (ar) "الأذان" else "Adhan", NotificationManager.IMPORTANCE_HIGH))
         // الإشعار الثابت بأهمية قليلة عشان مايعملش صوت كل ما يتحدّث
+        val play = NotificationChannel(CH_ADHAN_PLAY, if (ar) "الأذان وهو يعمل" else "Adhan playing", NotificationManager.IMPORTANCE_HIGH)
+        play.setSound(null, null)
+        play.enableVibration(false)
+        play.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        nm.createNotificationChannel(play)
         nm.createNotificationChannel(NotificationChannel(CH_PINNED, if (ar) "مواقيت الصلاة الثابتة" else "Prayer bar", NotificationManager.IMPORTANCE_LOW))
     }
 
@@ -208,6 +256,20 @@ object KashefNative {
             NotificationManagerCompat.from(c).notify(id, b.build())
         } catch (_: SecurityException) {
             // المستخدم رافض الإشعارات
+        }
+    }
+
+    fun stopLabel(c: Context): String = prefs(c).getString(KEY_STOP_LABEL, "")?.ifEmpty { null } ?: "Stop"
+
+    /** بعض الموبايلات مافيهاش صفحة الإعدادات المطلوبة: نفتح صفحة التطبيق بدلها */
+    private fun openSettings(a: Activity, i: Intent) {
+        try {
+            a.startActivity(i)
+        } catch (_: Exception) {
+            try {
+                a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.packageName}")))
+            } catch (_: Exception) {
+            }
         }
     }
 

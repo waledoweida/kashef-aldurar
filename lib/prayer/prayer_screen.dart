@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../l10n/strings.dart';
 import '../services/analytics.dart';
+import '../services/native.dart';
 import '../theme.dart';
 import 'adhan_voice_screen.dart';
 import 'cities.dart';
@@ -31,13 +32,41 @@ class PrayerScreen extends StatefulWidget {
   State<PrayerScreen> createState() => _PrayerScreenState();
 }
 
-class _PrayerScreenState extends State<PrayerScreen> {
+class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver {
   Timer? _tick;
   bool _locating = false;
+
+  /// اللي ممكن يمنع الأذان أو يأخّره على الموبايل ده (الإذن، البطارية، الإشعارات)
+  AdhanStatus? _status;
+
+  Future<void> _checkStatus() async {
+    final st = await KashefNative.adhanStatus();
+    if (mounted) setState(() => _status = st);
+  }
+
+  /// المستخدم راجع من الإعدادات: نشوف اتغيّر إيه ونعيد جدولة المنبّه
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkStatus();
+      AppScope.of(context).prayer.syncNative();
+    }
+  }
+
+  Future<void> _testAdhan(PrayerSettings s) async {
+    Analytics.action('prayer', 'adhan_test');
+    await KashefNative.testAdhan(title: S.t('adhan_test'), body: s.placeName);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(S.t('adhan_test_set'))));
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkStatus();
     // العدّ التنازلي محتاج يتحدّث كل ثانية؛ التايمر بيقف أول ما الشاشة تتقفل
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -47,6 +76,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -174,6 +204,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdhanVoiceScreen()));
                   },
                 ),
+                if (s.adhanAlerts) ..._adhanExtras(s),
                 SwitchListTile(
                   title: Text(S.t('pinned_bar')),
                   subtitle: Text(S.t('pinned_bar_sub')),
@@ -215,5 +246,42 @@ class _PrayerScreenState extends State<PrayerScreen> {
         },
       ),
     );
+  }
+
+  /// تحت تنبيه الأذان: الأذان في الصامت، وأي حاجة على الموبايل ممكن تمنعه أو تأخّره، وزرار التجربة
+  List<Widget> _adhanExtras(PrayerSettings s) {
+    final st = _status;
+    Widget fix(String key, IconData icon, VoidCallback onTap) => ListTile(
+          key: ValueKey(key),
+          leading: Icon(icon, color: Theme.of(context).colorScheme.error),
+          title: Text(S.t(key), style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(S.t('${key}_sub')),
+          onTap: () {
+            Analytics.action('prayer', key);
+            onTap();
+          },
+        );
+    return [
+      SwitchListTile(
+        key: const ValueKey('adhan_silent'),
+        title: Text(S.t('adhan_silent')),
+        subtitle: Text(S.t('adhan_silent_sub')),
+        value: s.adhanInSilent,
+        onChanged: s.setAdhanInSilent,
+      ),
+      if (st != null && !st.notifications)
+        fix('adhan_fix_notif', Icons.notifications_off_rounded, KashefNative.openNotificationSettings),
+      if (st != null && !st.exactAlarms)
+        fix('adhan_fix_exact', Icons.alarm_off_rounded, KashefNative.openExactAlarmSettings),
+      if (st != null && !st.battery)
+        fix('adhan_fix_battery', Icons.battery_alert_rounded, KashefNative.openAppSettings),
+      ListTile(
+        key: const ValueKey('adhan_test'),
+        leading: const Icon(Icons.play_circle_outline_rounded, color: AppColors.gold),
+        title: Text(S.t('adhan_test')),
+        subtitle: Text(S.t('adhan_test_sub')),
+        onTap: () => _testAdhan(s),
+      ),
+    ];
   }
 }

@@ -22,6 +22,7 @@ class KashefNative {
     required Map<String, String> names,
     required String place,
     required bool alerts,
+    bool adhanInSilent = false,
     required bool pinned,
     required String alertTitle,
     String voice = 'system',
@@ -37,6 +38,7 @@ class KashefNative {
         'names': names,
         'place': place,
         'alerts': alerts,
+        'adhanInSilent': adhanInSilent,
         'pinned': pinned,
         'alertTitle': alertTitle,
         'voice': voice,
@@ -53,6 +55,30 @@ class KashefNative {
   static Future<int?> previewAdhan(String raw) => _call<int>('previewAdhan', {'raw': raw});
 
   static Future<void> stopAdhanPreview() => _call('stopAdhanPreview');
+
+  /// حالة الأذان على الموبايل: هل المنبّه الدقيق مسموح (من غيره ممكن يتأخر دقايق)،
+  /// وهل التطبيق مستثنى من توفير البطارية، وهل الإشعارات شغالة. null بره أندرويد.
+  static Future<AdhanStatus?> adhanStatus() async {
+    final r = await _call<Map>('adhanStatus');
+    if (r == null) return null;
+    return AdhanStatus(
+      exactAlarms: r['exact'] == true,
+      battery: r['battery'] == true,
+      notifications: r['notifications'] == true,
+    );
+  }
+
+  /// صفحة «المنبهات والتذكيرات» في الإعدادات (أندرويد 12+)
+  static Future<void> openExactAlarmSettings() => _call('openExactAlarmSettings');
+
+  /// صفحة التطبيق في الإعدادات: منها «البطارية» ← «بلا قيود» (وفي شاومي «التشغيل التلقائي»)
+  static Future<void> openAppSettings() => _call('openAppSettings');
+
+  static Future<void> openNotificationSettings() => _call('openNotificationSettings');
+
+  /// تجربة الأذان: نفس المنبّه ونفس طريقة التشغيل بتاعة وقت الصلاة، بعد [seconds] ثانية
+  static Future<void> testAdhan({required String title, required String body, int seconds = 30}) =>
+      _call('testAdhan', {'title': title, 'body': body, 'seconds': seconds});
 
   /// إجمالي السبحة للويدجت (بيتعرض حتى والتطبيق مقفول)
   static Future<void> setTasbeehWidget({required int mine, required int all, required String label, String sub = ''}) =>
@@ -73,4 +99,13 @@ class KashefNative {
     final r = await _call<Map>('placeName', {'lat': lat, 'lng': lng});
     return r?.map((k, v) => MapEntry('$k', v as String?));
   }
+}
+
+class AdhanStatus {
+  final bool exactAlarms;
+  final bool battery;
+  final bool notifications;
+  const AdhanStatus({required this.exactAlarms, required this.battery, required this.notifications});
+
+  bool get allGood => exactAlarms && battery && notifications;
 }

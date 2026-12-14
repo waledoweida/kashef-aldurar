@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/prayer/prayer_settings.dart';
+import 'package:kashef_aldurar/salawat/salawat_screen.dart' show salawatEtaText;
 import 'package:kashef_aldurar/salawat/salawat_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +25,7 @@ void main() {
     }
   }
 
-  test('الصيغ منقولة بالحرف من حصن المسلم', () {
+  test('الكاملة منقولة بالحرف من حصن المسلم، والقصيرة الصيغة اللي اختارها صاحب التطبيق', () {
     final hisn = jsonDecode(File('assets/data/hisn.json').readAsStringSync()) as Map;
     final items = {
       for (final s in hisn['sections'] as List)
@@ -32,8 +33,7 @@ void main() {
     };
     final ibrahimi = salawatForms.firstWhere((f) => f.id == 'ibrahimi').text;
     expect(ibrahimi, items['23.1']);
-    // القصيرة هي أول الصيغة الإبراهيمية بنفس التشكيل
-    expect(items['23.1']!.startsWith(salawatForms.first.text), isTrue);
+    expect(salawatForms.first.text, 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ');
   });
 
   test('الضغط بيزوّد الإجمالي وعدّ النهارده، والباقي للمليون بيقل', () async {
@@ -148,7 +148,7 @@ void main() {
     expect(args['adhkarSalawat'], isTrue);
     expect((args['adhkarTitles'] as Map)['salawat'], isNotEmpty);
     final days = (args['days'] as List).cast<Map>();
-    expect(days, hasLength(7));
+    expect(days, hasLength(30));
     for (var i = 0; i < 7; i++) {
       final at = DateTime.fromMillisecondsSinceEpoch(days[i]['salawat'] as int);
       expect((at.hour, at.minute), (20, 30));
@@ -157,4 +157,19 @@ void main() {
     final second = DateTime.fromMillisecondsSinceEpoch(days[1]['salawat'] as int);
     expect(second.difference(first).inHours, inInclusiveRange(23, 25));
   });
+
+  test('ميعاد المليون: شهر وسنة، ولو بعيد قوي كام في اليوم يخلّصه في سنة', () async {
+    expect(salawatEtaText(store, now), isNull);
+    // 11 صلاة في 30 يوم (زي صورة المستخدم): الميعاد آلاف السنين، فبنقول المطلوب في اليوم
+    await taps(11);
+    expect(salawatEtaText(store, now), 'لتُكمل المليون خلال عام واحد تحتاج إلى 2,740 صلاة يوميًا');
+    // 1,000 في اليوم لمدة 30 يوم: باقي 969,989 بمعدّل 1,000 يبقى 970 يوم تقريبًا
+    await store.prefs.setInt('sw_total', 30011);
+    final hist = {for (var i = 0; i < 30; i++) _day(now.subtract(Duration(days: i))): 1000};
+    await store.prefs.setString('sw_hist', jsonEncode(hist));
+    final fresh = SalawatStore(store.prefs, clock: () => now);
+    expect(salawatEtaText(fresh, now), 'بمعدّلك في آخر 30 يومًا ستُكمل المليون في أغسطس 2029 تقريبًا');
+  });
 }
+
+String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

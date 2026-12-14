@@ -127,8 +127,12 @@ class S {
     'salawat_remaining': {'ar': 'المتبقي', 'en': 'Left:'},
     'salawat_millions_done': {'ar': 'مليون ×', 'en': 'Million ×'},
     'salawat_eta': {
-      'ar': 'بمعدّلك في آخر 30 يومًا ستُكمل المليون بعد {n} يوم تقريبًا',
-      'en': 'At your last 30 days pace you finish in {n} days'
+      'ar': 'بمعدّلك في آخر 30 يومًا ستُكمل المليون في {date} تقريبًا',
+      'en': 'At your last 30 days pace you finish around {date}'
+    },
+    'salawat_eta_far': {
+      'ar': 'لتُكمل المليون خلال عام واحد تحتاج إلى {n} صلاة يوميًا',
+      'en': 'To finish within a year you need {n} a day'
     },
     'salawat_goal_of': {'ar': 'هدفك اليوم', 'en': 'Today\'s goal'},
     'salawat_goal_done': {
@@ -406,6 +410,37 @@ class S {
     },
     'adhan_voice': {'ar': 'صوت الأذان', 'en': 'Adhan voice'},
     'adhan_stop': {'ar': 'إيقاف الأذان', 'en': 'Stop adhan'},
+    'adhan_silent': {'ar': 'الأذان والهاتف صامت', 'en': 'Adhan when the phone is silent'},
+    'adhan_silent_sub': {
+      'ar': 'يؤذن بصوت المنبه حتى إن كان الهاتف على الوضع الصامت أو الاهتزاز',
+      'en': 'Plays at alarm volume even on silent or vibrate'
+    },
+    'adhan_fix_notif': {'ar': 'الإشعارات متوقفة لهذا التطبيق', 'en': 'Notifications are off for this app'},
+    'adhan_fix_notif_sub': {
+      'ar': 'لن يظهر الأذان حتى تفعّلها. اضغط هنا لفتح الإعدادات.',
+      'en': 'The adhan cannot show until you turn them on. Tap to open settings.'
+    },
+    'adhan_fix_exact': {'ar': 'اسمح بالمنبهات الدقيقة', 'en': 'Allow exact alarms'},
+    'adhan_fix_exact_sub': {
+      'ar': 'بدون هذا الإذن قد يتأخر الأذان عدة دقائق. اضغط ثم فعّل «المنبهات والتذكيرات».',
+      'en': 'Without it the adhan can be minutes late. Tap and turn on «Alarms & reminders».'
+    },
+    'adhan_fix_battery': {'ar': 'استثنِ التطبيق من توفير البطارية', 'en': 'Exclude the app from battery saving'},
+    'adhan_fix_battery_sub': {
+      'ar':
+          'بعض الهواتف توقف الأذان لتوفير البطارية. اضغط، ثم من «البطارية» اختر «بلا قيود»، وفي هواتف شاومي فعّل «التشغيل التلقائي».',
+      'en':
+          'Some phones stop the adhan to save battery. Tap, then set Battery to «Unrestricted» (on Xiaomi also turn on «Autostart»).'
+    },
+    'adhan_test': {'ar': 'تجربة الأذان', 'en': 'Test the adhan'},
+    'adhan_test_sub': {
+      'ar': 'يؤذن بعد 30 ثانية بالطريقة نفسها التي يؤذن بها وقت الصلاة',
+      'en': 'Plays in 30 seconds, exactly as it does at prayer time'
+    },
+    'adhan_test_set': {
+      'ar': 'سيؤذن بعد 30 ثانية. يمكنك قفل الشاشة الآن.',
+      'en': 'The adhan plays in 30 seconds. You can lock the screen now.'
+    },
     'voice_system': {'ar': 'صوت الإشعارات المعتاد', 'en': 'Default notification sound'},
     'voice_system_sub': {'ar': 'نغمة الإشعارات في الهاتف', 'en': "Your phone's notification tone"},
     'voice_makkah': {'ar': 'الحرم المكي', 'en': 'Makkah'},
