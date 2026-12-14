@@ -68,8 +68,16 @@ parts = {
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"/>
+                <action android:name="com.kashefaldurar.kashef_aldurar.TEST_ADHAN"/>
+                <!-- المستخدم سمح بالمنبهات الدقيقة: نعيد جدولة الأذان دقيق -->
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
+""",
+    # الأذان كامل بصوت المنبّه (tool/android_kotlin/AdhanService.kt)
+    ".AdhanService": """
+        <service android:name=".AdhanService" android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 """,
 }
 

@@ -103,7 +103,8 @@ class _AdhkarReaderState extends State<AdhkarReader> {
       HapticFeedback.selectionClick();
       return;
     }
-    HapticFeedback.mediumImpact();
+    // اهتزاز حقيقي عند إكمال الذكر (HapticFeedback بيبقى مقفول في موبايلات كتير)
+    KashefNative.vibrate(150);
     // باب فيه دعاء واحد: الكارت بيبهت وخلاص، من غير شاشة «خلصت» على كل دعاء
     if (_items.length == 1) return;
     if (_finishedCount == _items.length) {

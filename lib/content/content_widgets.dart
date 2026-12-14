@@ -247,7 +247,7 @@ class ContentItemCard extends StatelessWidget {
   Future<void> _tapCounter(ContentStore store) async {
     final finished = await store.tap(bookId, item.id, item.count);
     if (finished) {
-      HapticFeedback.mediumImpact();
+      KashefNative.vibrate(150);
       Analytics.action(bookId, 'item_done');
     } else {
       HapticFeedback.selectionClick();

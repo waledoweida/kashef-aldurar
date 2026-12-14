@@ -126,4 +126,59 @@ void main() {
     expect(find.text('Calm adhan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('الأذان في الصامت بيوصل لأندرويد، والمواقيت 30 يوم', () async {
+    final calls = _mockNative();
+    SharedPreferences.setMockInitialValues({});
+    final s = PrayerSettings(await SharedPreferences.getInstance());
+    expect(s.adhanInSilent, isFalse);
+    await s.setAdhanInSilent(true);
+    final args = calls.last.arguments as Map;
+    expect(args['adhanInSilent'], isTrue);
+    expect(args['days'] as List, hasLength(30));
+  });
+
+  testWidgets('تحت تنبيه الأذان: الصامت، وتنبيه لو المنبّه الدقيق مش مسموح، وزرار التجربة', (tester) async {
+    final calls = <MethodCall>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('kashef/native'), (call) async {
+      calls.add(call);
+      if (call.method == 'adhanStatus') return {'exact': false, 'battery': true, 'notifications': true};
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(const MethodChannel('kashef/native'), null));
+    await pumpApp(tester, prefs: {'pr_alerts': true});
+    await openFeature(tester, 'prayer');
+    await tester.pump();
+    final list = find.descendant(of: find.byType(PrayerScreen), matching: find.byType(Scrollable)).first;
+    final test = find.byKey(const ValueKey('adhan_test'));
+    await tester.scrollUntilVisible(test, 150, scrollable: list);
+    expect(find.byKey(const ValueKey('adhan_silent')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adhan_fix_exact')), findsOneWidget);
+    expect(find.byKey(const ValueKey('adhan_fix_battery')), findsNothing);
+    expect(find.byKey(const ValueKey('adhan_fix_notif')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('adhan_fix_exact')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('adhan_fix_exact')));
+    await tester.pump();
+    expect(calls.map((c) => c.method), contains('openExactAlarmSettings'));
+
+    await tester.ensureVisible(test);
+    await tester.pump();
+    await tester.tap(test);
+    await tester.pump();
+    final t = calls.lastWhere((c) => c.method == 'testAdhan');
+    expect((t.arguments as Map)['seconds'], 30);
+    expect(find.text('سيؤذن بعد 30 ثانية. يمكنك قفل الشاشة الآن.'), findsOneWidget);
+  });
+
+  testWidgets('تنبيه الأذان مقفول: مفيش إعدادات زيادة', (tester) async {
+    _mockNative();
+    await pumpApp(tester);
+    await openFeature(tester, 'prayer');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('adhan_test')), findsNothing);
+    expect(find.byKey(const ValueKey('adhan_silent')), findsNothing);
+  });
 }

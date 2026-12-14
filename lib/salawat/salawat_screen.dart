@@ -13,6 +13,46 @@ import '../theme.dart';
 import 'salawat_stats_screen.dart';
 import 'salawat_store.dart';
 
+const _monthsAr = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر'
+];
+const _monthsEn = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+];
+
+/// سطر ميعاد إكمال المليون. بنقول الشهر والسنة بدل «بعد 2,727,243 يوم» اللي مالهاش معنى،
+/// ولو الميعاد أبعد من 30 سنة بنقول بدلها كام صلاة في اليوم تخلّص المليون في سنة.
+String? salawatEtaText(SalawatStore s, DateTime now) {
+  final days = s.daysToGoal();
+  if (days == null) return null;
+  if (days > 30 * 365) return S.t('salawat_eta_far').replaceFirst('{n}', formatCount(s.perDayForYear));
+  final d = DateTime(now.year, now.month, now.day + days);
+  final month = (S.isAr ? _monthsAr : _monthsEn)[d.month - 1];
+  return S.t('salawat_eta').replaceFirst('{date}', '$month ${d.year}');
+}
+
 /// مليونية الصلاة على النبي ﷺ: تحدّي شخصي للوصول لمليون صلاة. زرار كبير في النص،
 /// هدف يومي، ومحطات في الطريق، وإحصائيات، وتذكير يومي، وفضل الصلاة من حصن المسلم.
 class SalawatScreen extends StatefulWidget {
@@ -37,11 +77,9 @@ class _SalawatScreenState extends State<SalawatScreen> {
     final milestone = await s.tap();
     final goalNow = !goalBefore && s.today >= s.dailyTarget;
     if (s.sound) SystemSound.play(SystemSoundType.click);
-    if (milestone != null || goalNow) {
-      if (s.vibrate) KashefNative.vibrate(120);
-    } else if (s.vibrate) {
-      HapticFeedback.lightImpact();
-    }
+    // الهزاز نفسه مش HapticFeedback: ده بيعتمد على «اهتزاز اللمس» في إعدادات الموبايل،
+    // وفي موبايلات كتير (منها شاومي) بيبقى مقفول، فاختيار الاهتزاز في التطبيق كان مالوش أثر
+    if (s.vibrate) KashefNative.vibrate(milestone != null || goalNow ? 250 : 40);
     if (!mounted) return;
     if (milestone != null) {
       Analytics.action('salawat', 'milestone_$milestone');
@@ -97,7 +135,7 @@ class _SalawatScreenState extends State<SalawatScreen> {
     final s = _store!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.t('f_salawat')),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(S.t('f_salawat'))),
         actions: [
           IconButton(
             key: const ValueKey('salawat_settings_open'),
@@ -169,8 +207,13 @@ class _MillionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = store;
     final pct = s.progress * 100;
-    final pctText = pct == 0 ? '0' : (pct < 1 ? pct.toStringAsFixed(2) : pct.toStringAsFixed(1));
-    final days = s.daysToGoal();
+    // أول الطريق النسبة صغيرة قوي، فبنزوّد الكسور بدل ما تفضل «0.00%» والعدّ ماشي
+    final pctText = pct == 0
+        ? '0'
+        : pct < 0.01
+            ? math.max(pct, 0.001).toStringAsFixed(3)
+            : (pct < 1 ? pct.toStringAsFixed(2) : pct.toStringAsFixed(1));
+    final eta = salawatEtaText(s, s.clock());
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
@@ -236,9 +279,9 @@ class _MillionCard extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         _Milestones(store: s),
-        if (days != null) ...[
+        if (eta != null) ...[
           const SizedBox(height: 10),
-          Text(S.t('salawat_eta').replaceFirst('{n}', formatCount(days)),
+          Text(eta,
               key: const ValueKey('salawat_eta'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70, fontSize: 12)),

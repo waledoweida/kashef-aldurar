@@ -145,13 +145,26 @@ object PrayerAlarms {
         }
     }
 
+    private fun testPending(c: Context, title: String, body: String): PendingIntent =
+        PendingIntent.getBroadcast(c, 4, Intent(c, PrayerReceiver::class.java).setAction(KashefNative.ACTION_TEST_ADHAN)
+            .putExtra(AdhanService.EXTRA_TITLE, title).putExtra(AdhanService.EXTRA_BODY, body),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** «تجربة الأذان»: نفس نوع المنبّه ونفس طريقة التشغيل بتاعة وقت الصلاة بالظبط */
+    fun scheduleTest(c: Context, at: Long, title: String, body: String) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, testPending(c, title, body))
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, testPending(c, title, body))
+    }
+
     fun onFire(c: Context) {
         val p = KashefNative.prefs(c)
         // الصلاة اللي لسه داخلة: أقرب صلاة بعد (دلوقتي - دقيقتين)
         val due = next(c, System.currentTimeMillis() - 120_000)
         if (p.getBoolean(KEY_ALERTS, false) && due != null && due.at <= System.currentTimeMillis() + 60_000) {
             val title = "${p.getString(KEY_TITLE, "")} ${name(c, due.key)}".trim()
-            KashefNative.showAdhan(c, ADHAN_ID, title, p.getString(KEY_PLACE, "") ?: "")
+            AdhanService.start(c, title, p.getString(KEY_PLACE, "") ?: "")
         }
         // كل تذكير وقته جه (ممكن اتنين في نفس الدقيقة لو المستخدم اختار وقت قريب من أذكار الصباح أو المساء)
         // KEY_ADHKAR_LAST: آخر تذكير اتعرض، عشان تذكيرين بينهم دقيقة ونص مايطلعش الأول مرتين
@@ -176,7 +189,9 @@ class PrayerReceiver : BroadcastReceiver() {
         KashefNative.createChannels(c)
         when (intent.action) {
             PrayerAlarms.ACTION_FIRE -> PrayerAlarms.onFire(c)
-            // «إيقاف الأذان»: إلغاء الإشعار بيوقّف صوته
+            KashefNative.ACTION_TEST_ADHAN -> AdhanService.start(c,
+                intent.getStringExtra(AdhanService.EXTRA_TITLE) ?: "", intent.getStringExtra(AdhanService.EXTRA_BODY) ?: "")
+            // «إيقاف الأذان» من إشعار صوت الإشعارات: إلغاء الإشعار بيوقّف صوته
             KashefNative.ACTION_STOP_ADHAN -> NotificationManagerCompat.from(c).cancel(PrayerAlarms.ADHAN_ID)
             else -> PrayerAlarms.refresh(c)
         }

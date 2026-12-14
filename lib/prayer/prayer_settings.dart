@@ -21,6 +21,10 @@ class PrayerSettings extends ChangeNotifier {
   bool get adhanAlerts => prefs.getBool('pr_alerts') ?? false;
   bool get pinnedBar => prefs.getBool('pr_pinned') ?? false;
 
+  /// الأذان والموبايل صامت أو على الهزاز: مقفول في الأول عشان مايرنّش في المسجد أو في اجتماع.
+  /// لو اتفعّل بيأذّن بصوت المنبّه حتى في الصامت.
+  bool get adhanInSilent => prefs.getBool('pr_silent') ?? false;
+
   /// صوت الأذان: مفتاح من [adhanVoices] أو [systemAdhanVoice]. لو الصوت المحفوظ مش
   /// موجود في النسخة دي (اتشال أو البناء ماقدرش ينزّله) بنرجع لأول صوت متاح.
   String get adhanVoice {
@@ -93,6 +97,11 @@ class PrayerSettings extends ChangeNotifier {
     await _changed();
   }
 
+  Future<void> setAdhanInSilent(bool v) async {
+    await prefs.setBool('pr_silent', v);
+    await _changed();
+  }
+
   Future<void> setAdhanVoice(String key) async {
     await prefs.setString('pr_voice', key);
     await _changed();
@@ -113,12 +122,13 @@ class PrayerSettings extends ChangeNotifier {
     await syncNative();
   }
 
-  /// بيبعت مواقيت 7 أيام لكود أندرويد: المنبهات والإشعار الثابت والويدجت بيشتغلوا
+  /// بيبعت مواقيت 30 يوم لكود أندرويد: المنبهات والإشعار الثابت والويدجت بيشتغلوا
   /// منها والتطبيق مقفول، فمحتاجين يكون عندهم أيام قدام مش النهارده بس.
+  /// كانت 7 أيام، فلو المستخدم مافتحش التطبيق أسبوع الأذان كان بيقف.
   Future<void> syncNative() async {
     final now = DateTime.now();
     final days = <Map<String, dynamic>>[];
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 30; i++) {
       final t = timesFor(DateTime(now.year, now.month, now.day + i));
       final day = DateTime(now.year, now.month, now.day + i);
       days.add({
@@ -132,6 +142,7 @@ class PrayerSettings extends ChangeNotifier {
       names: {for (final p in Prayer.values) p.name: S.t('p_${p.name}')},
       place: placeName,
       alerts: adhanAlerts,
+      adhanInSilent: adhanInSilent,
       voice: adhanVoiceByKey(adhanVoice)?.raw ?? systemAdhanVoice,
       pinned: pinnedBar,
       alertTitle: S.t('adhan_title'),
