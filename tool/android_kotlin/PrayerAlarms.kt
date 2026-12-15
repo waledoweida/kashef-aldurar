@@ -36,6 +36,11 @@ object PrayerAlarms {
     const val KEY_ADHKAR_S = "adhkar_s"
     const val KEY_REMIND = "pr_remind"
     const val KEY_ADHKAR_BODIES = "adhkar_bodies"
+    // صوت التذكير قبل الأذان «اقتربت صلاة …» (true) أو صوت الإشعارات العادي
+    const val KEY_PRE_VOICE = "pr_pre_voice"
+    // صوت إشعار الصلاة على النبي: notif (العادي) أو voice («صلّوا على النبي») أو tone (النغمة)
+    const val KEY_SW_SOUND = "sw_sound"
+    const val KEY_SW_LABEL = "sw_label"
     private const val KEY_ADHKAR_LAST = "adhkar_last"
     const val KEY_ADHKAR_TITLES = "adhkar_titles"
     const val ACTION_FIRE = "com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"
@@ -100,6 +105,23 @@ object PrayerAlarms {
 
     private fun adhkarText(c: Context, key: String, kind: String): String =
         try { JSONObject(KashefNative.prefs(c).getString(key, "{}")!!).optString(kind, "") } catch (_: Exception) { "" }
+
+    /** القناة (يعني الصوت) بتاعة كل تذكير */
+    private fun channelFor(c: Context, kind: String): String {
+        val p = KashefNative.prefs(c)
+        return when {
+            kind.startsWith("pre_") && p.getBoolean(KEY_PRE_VOICE, true) -> {
+                val prayer = kind.removePrefix("pre_")
+                KashefNative.soundChannel(c, "remind_$prayer", adhkarText(c, KEY_ADHKAR_TITLES, "ch_pre_$prayer"))
+            }
+            kind == "salawat" -> when (p.getString(KEY_SW_SOUND, "notif")) {
+                "voice" -> KashefNative.soundChannel(c, "salawat_short", p.getString(KEY_SW_LABEL, "") ?: "")
+                "tone" -> KashefNative.soundChannel(c, "salawat_tone", p.getString(KEY_SW_LABEL, "") ?: "")
+                else -> KashefNative.CH_GENERAL
+            }
+            else -> KashefNative.CH_GENERAL
+        }
+    }
 
     fun name(c: Context, key: String): String =
         try { JSONObject(KashefNative.prefs(c).getString(KEY_NAMES, "{}")!!).optString(key, key) } catch (_: Exception) { key }
@@ -209,7 +231,7 @@ object PrayerAlarms {
             }
             val title = adhkarText(c, KEY_ADHKAR_TITLES, a.key)
             if (title.isEmpty()) continue
-            KashefNative.show(c, KashefNative.CH_GENERAL, id, title, adhkarText(c, KEY_ADHKAR_BODIES, a.key))
+            KashefNative.show(c, channelFor(c, a.key), id, title, adhkarText(c, KEY_ADHKAR_BODIES, a.key))
         }
         refresh(c)
     }

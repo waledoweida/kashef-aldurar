@@ -79,17 +79,12 @@ class AdhanService : Service() {
     }
 
     private fun play(raw: String): Boolean {
-        val id = KashefNative.rawId(this, raw)
-        if (id == 0) return false
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-        val mp = try {
-            MediaPlayer.create(this, id, attrs, 0)
-        } catch (_: Exception) {
-            null
-        } ?: return false
+        // تسجيل من res/raw أو صوت رفعه المستخدم
+        val mp = KashefNative.player(this, raw, attrs) ?: return false
         mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
         mp.setOnCompletionListener { finish(showAfter = true) }
         mp.setOnErrorListener { _, _, _ ->
@@ -197,7 +192,7 @@ class AdhanService : Service() {
             val am = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             val loud = am == null || am.ringerMode == AudioManager.RINGER_MODE_NORMAL
             val inSilent = p.getBoolean(KashefNative.KEY_SILENT, false)
-            if (KashefNative.rawId(c, raw) == 0 || (!loud && !inSilent)) {
+            if (!KashefNative.hasVoice(c, raw) || (!loud && !inSilent)) {
                 KashefNative.showAdhan(c, PrayerAlarms.ADHAN_ID, title, body)
                 return
             }

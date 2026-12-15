@@ -17,6 +17,9 @@ class AdhanVoice {
 /// «صوت الإشعارات العادي» في الموبايل: موجود دايمًا، حتى لو مفيش ولا تسجيل نزل
 const systemAdhanVoice = 'system';
 
+/// صوت رفعه المستخدم من موبايله. بيتنسخ في ملفات التطبيق عنده بس، ومابيترفعش لأي مكان.
+const customAdhanVoice = 'custom';
+
 /// قايمة الأصوات الموجودة في النسخة دي. متغيرة عشان الاختبارات بس.
 @visibleForTesting
 List<AdhanVoice> adhanVoicesOverride = const [];

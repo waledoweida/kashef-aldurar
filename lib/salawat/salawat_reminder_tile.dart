@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../prayer/prayer_settings.dart';
+import '../prayer/sound_preview.dart';
 import '../services/analytics.dart';
 
 /// إشعار الصلاة على النبي ﷺ: التشغيل، وكل قد إيه، ووقته لو مرة في اليوم.
 /// نفس العناصر في شاشة المليونية وفي شاشة المواقيت عشان الإعداد يبقى واحد في المكانين.
 class SalawatReminderTile extends StatelessWidget {
+  /// الصوت اللي بيتسمع لكل اختيار (صوت الإشعارات العادي مالوش معاينة)
+  static const _previewRaw = {'voice': 'salawat_short', 'tone': 'salawat_tone'};
+
   final PrayerSettings prayer;
   final EdgeInsetsGeometry? contentPadding;
   final String titleKey;
@@ -70,6 +74,28 @@ class SalawatReminderTile extends StatelessWidget {
                 icon: const Icon(Icons.schedule_rounded),
                 label: Text('${S.t('salawat_change_time')} ($time)'),
               ),
+          ]),
+        ),
+      if (prayer.salawatReminder)
+        Padding(
+          padding: (contentPadding ?? const EdgeInsets.symmetric(horizontal: 16)).add(const EdgeInsets.only(top: 8)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(S.t('sw_sound'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              for (final k in PrayerSettings.salawatSounds)
+                ChoiceChip(
+                  key: ValueKey('sw_sound_$k'),
+                  label: Text(S.t('sw_sound_$k')),
+                  selected: prayer.salawatSound == k,
+                  onSelected: (_) {
+                    prayer.setSalawatSound(k);
+                    Analytics.action('salawat', 'sound_$k');
+                  },
+                ),
+              if (_previewRaw[prayer.salawatSound] case final raw?)
+                SoundPreviewButton(key: ValueKey('sw_sound_play_$raw'), raw: raw, small: true),
+            ]),
           ]),
         ),
     ]);

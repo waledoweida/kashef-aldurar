@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- بنوصل للأصوات دي بالاسم (getIdentifier) مش بـ R.raw، فلازم ماتتشالش وقت ضغط الموارد -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/remind_*,@raw/salawat_*" />
