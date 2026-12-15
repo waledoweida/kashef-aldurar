@@ -162,6 +162,10 @@ class S {
     'salawat_settings': {'ar': 'الإعدادات', 'en': 'Settings'},
     'salawat_form': {'ar': 'الصيغة على الزر', 'en': 'Wording on the button'},
     'salawat_daily_goal': {'ar': 'هدفك اليومي', 'en': 'Daily goal'},
+    'salawat_custom_goal': {'ar': 'حدد هدفك', 'en': 'Set your goal'},
+    'salawat_custom_goal_hint': {'ar': 'عدد الصلوات في اليوم', 'en': 'Salawat per day'},
+    'salawat_custom_goal_range': {'ar': 'اكتب رقمًا من 1 إلى 100,000', 'en': 'Enter a number from 1 to 100,000'},
+    'save': {'ar': 'حفظ', 'en': 'Save'},
     'salawat_sound': {'ar': 'صوت مع كل ضغطة', 'en': 'Sound on each tap'},
     'salawat_vibrate': {'ar': 'اهتزاز مع كل ضغطة', 'en': 'Vibrate on each tap'},
     'salawat_remind_sub': {'ar': 'تذكير مرة كل يوم في الوقت الذي تختاره', 'en': 'Once a day at a time you choose'},
@@ -610,6 +614,36 @@ class S {
     'pr_after_title': {'ar': 'هل صلّيت {p}؟', 'en': 'Have you prayed {p}?'},
     'pr_after_body': {'ar': 'لا تنسَ أذكار ما بعد الصلاة', 'en': "Don't forget the adhkar after the prayer"},
     'salawat_notif': {'ar': 'إشعار الصلاة على النبي ﷺ', 'en': 'Salawat notification'},
+    'pr_before_voice': {'ar': 'بصوت «اقتربت صلاة …»', 'en': 'Spoken "prayer time is near"'},
+    'pr_before_voice_sub': {
+      'ar': 'لكل صلاة صوتها، وإن أوقفته فبصوت الإشعارات العادي',
+      'en': 'Each prayer has its own voice; off uses the normal notification sound'
+    },
+    'pr_before_channel': {'ar': 'تذكير صلاة {p}', 'en': '{p} prayer reminder'},
+    'sw_sound': {'ar': 'صوت الإشعار', 'en': 'Notification sound'},
+    'sw_sound_voice': {'ar': '«صلّوا على النبي»', 'en': 'Spoken reminder'},
+    'sw_sound_tone': {'ar': 'نغمة هادئة', 'en': 'Soft tone'},
+    'sw_sound_notif': {'ar': 'صوت الإشعارات العادي', 'en': 'Normal notification sound'},
+    'voice_custom': {'ar': 'صوتي الخاص', 'en': 'My own sound'},
+    'voice_custom_sub': {
+      'ar': 'محفوظ على هذا الجهاز فقط، ويتوقف الأذان بعد 7 دقائق إن كان أطول',
+      'en': 'Saved on this device only; the adhan stops after 7 minutes if longer'
+    },
+    'voice_custom_section': {'ar': 'صوت من جهازك', 'en': 'A sound from your device'},
+    'voice_custom_section_sub': {
+      'ar': 'اختر ملفًا صوتيًا من هاتفك ليكون صوت الأذان. يبقى على هذا الجهاز فقط ولا يُرفع إلى أي مكان.',
+      'en': 'Pick an audio file from your phone as the adhan. It stays on this device only and is never uploaded.'
+    },
+    'voice_pick': {'ar': 'اختر صوتًا من جهازك', 'en': 'Pick a sound from your device'},
+    'voice_pick_again': {'ar': 'استبدل الصوت', 'en': 'Replace the sound'},
+    'voice_custom_remove': {'ar': 'احذف الصوت', 'en': 'Remove the sound'},
+    'voice_custom_saved': {'ar': 'صار صوتك هو صوت الأذان', 'en': 'Your sound is now the adhan'},
+    'voice_err_too_big': {'ar': 'الملف أكبر من 20 ميجابايت', 'en': 'The file is larger than 20 MB'},
+    'voice_err_not_audio': {
+      'ar': 'تعذّر تشغيل هذا الملف، اختر ملفًا صوتيًا آخر',
+      'en': "That file can't be played, pick another audio file"
+    },
+    'voice_err_no_picker': {'ar': 'لا يوجد تطبيق ملفات لاختيار الصوت', 'en': 'No file app to pick the sound from'},
     'sw_every_0': {'ar': 'مرة في اليوم', 'en': 'Once a day'},
     'sw_every_1': {'ar': 'كل ساعة', 'en': 'Every hour'},
     'sw_every_2': {'ar': 'كل ساعتين', 'en': 'Every 2 hours'},

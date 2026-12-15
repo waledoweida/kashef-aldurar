@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../l10n/strings.dart';
 import '../salawat/salawat_reminder_tile.dart';
+import 'sound_preview.dart';
 import '../services/analytics.dart';
 import '../services/native.dart';
 import '../theme.dart';
@@ -198,7 +199,7 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                 ListTile(
                   key: const ValueKey('adhan_voice_tile'),
                   title: Text(S.t('adhan_voice')),
-                  subtitle: Text(adhanVoiceTitle(s.adhanVoice)),
+                  subtitle: Text(adhanVoiceTitle(s.adhanVoice, customName: s.customVoiceName)),
                   trailing: const Icon(Icons.chevron_left_rounded),
                   onTap: () {
                     Analytics.action('prayer', 'voice_open');
@@ -258,6 +259,19 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                   choices: PrayerSettings.beforeChoices,
                   set: s.setRemindBefore,
                 ),
+                if (s.remindBefore)
+                  SwitchListTile(
+                    key: const ValueKey('pr_before_voice'),
+                    contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
+                    secondary: const SoundPreviewButton(raw: 'remind_dhuhr', small: true),
+                    title: Text(S.t('pr_before_voice')),
+                    subtitle: Text(S.t('pr_before_voice_sub')),
+                    value: s.reminderVoice,
+                    onChanged: (v) {
+                      s.setReminderVoice(v);
+                      Analytics.action('prayer', v ? 'pr_before_voice_on' : 'pr_before_voice_off');
+                    },
+                  ),
                 ..._reminder(
                   key: 'pr_after',
                   icon: Icons.mosque_rounded,

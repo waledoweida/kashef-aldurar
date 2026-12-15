@@ -31,8 +31,44 @@ class PrayerSettings extends ChangeNotifier {
   String get adhanVoice {
     final saved = prefs.getString('pr_voice');
     if (saved == systemAdhanVoice) return saved!;
+    if (saved == customAdhanVoice && customVoiceName != null) return saved!;
     if (saved != null && adhanVoiceByKey(saved) != null) return saved;
     return adhanVoices.isEmpty ? systemAdhanVoice : adhanVoices.first.key;
+  }
+
+  /// اسم الملف اللي المستخدم رفعه كصوت أذان (null لو مارفعش)
+  String? get customVoiceName => prefs.getString('pr_custom_name');
+
+  Future<void> setCustomVoice(String name) async {
+    await prefs.setString('pr_custom_name', name);
+    await prefs.setString('pr_voice', customAdhanVoice);
+    await _changed();
+  }
+
+  Future<void> removeCustomVoice() async {
+    await prefs.remove('pr_custom_name');
+    if (prefs.getString('pr_voice') == customAdhanVoice) await prefs.remove('pr_voice');
+    await _changed();
+  }
+
+  /// التذكير قبل الأذان بصوت «اقتربت صلاة …» لكل صلاة، أو بصوت الإشعارات العادي
+  bool get reminderVoice => prefs.getBool('pr_before_voice') ?? true;
+
+  Future<void> setReminderVoice(bool v) async {
+    await prefs.setBool('pr_before_voice', v);
+    await _changed();
+  }
+
+  /// صوت إشعار الصلاة على النبي: notif (صوت الإشعارات) أو voice («صلّوا على النبي») أو tone (نغمة)
+  static const salawatSounds = ['voice', 'tone', 'notif'];
+  String get salawatSound {
+    final v = prefs.getString('sw_remind_sound') ?? 'voice';
+    return salawatSounds.contains(v) ? v : 'voice';
+  }
+
+  Future<void> setSalawatSound(String v) async {
+    await prefs.setString('sw_remind_sound', v);
+    await _changed();
   }
 
   /// تذكير أذكار الصباح (بعد الفجر بنص ساعة) والمساء (بعد العصر بربع ساعة).
@@ -207,7 +243,10 @@ class PrayerSettings extends ChangeNotifier {
       place: placeName,
       alerts: adhanAlerts,
       adhanInSilent: adhanInSilent,
-      voice: adhanVoiceByKey(adhanVoice)?.raw ?? systemAdhanVoice,
+      voice: adhanVoice == customAdhanVoice ? customAdhanVoice : adhanVoiceByKey(adhanVoice)?.raw ?? systemAdhanVoice,
+      reminderVoice: reminderVoice,
+      salawatSound: salawatSound,
+      salawatChannelName: S.t('salawat_notif'),
       pinned: pinnedBar,
       alertTitle: S.t('adhan_title'),
       stopLabel: S.t('adhan_stop'),
@@ -223,6 +262,8 @@ class PrayerSettings extends ChangeNotifier {
         for (final p in mainPrayers) ...{
           'pre_${p.name}': S.t('pr_before_title').replaceAll('{m}', mins).replaceAll('{p}', prayerName(p)),
           'post_${p.name}': S.t('pr_after_title').replaceAll('{p}', prayerName(p)),
+          // اسم قناة الإشعار في إعدادات أندرويد (كل صلاة ليها صوتها)
+          'ch_pre_${p.name}': S.t('pr_before_channel').replaceAll('{p}', prayerName(p)),
         },
       },
       // نص الإشعار تحت العنوان: صيغة الصلاة على النبي ﷺ كاملة زي ما هي في المليونية

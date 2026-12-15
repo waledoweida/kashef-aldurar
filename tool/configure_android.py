@@ -177,6 +177,7 @@ for f in (root / "tool/android_kotlin").glob("*.kt"):
 main_kt.write_text(
     f"""package {pkg}
 
+import android.content.Intent
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -184,6 +185,13 @@ class MainActivity : AudioServiceActivity() {{
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {{
         super.configureFlutterEngine(flutterEngine)
         KashefNative.register(this, flutterEngine)
+    }}
+
+    // اختيار ملف صوت الأذان من الموبايل
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {{
+        if (!KashefNative.onActivityResult(this, requestCode, resultCode, data)) {{
+            super.onActivityResult(requestCode, resultCode, data)
+        }}
     }}
 }}
 """,

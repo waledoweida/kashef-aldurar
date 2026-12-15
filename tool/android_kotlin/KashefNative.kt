@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -27,6 +28,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 
 /**
@@ -49,6 +51,14 @@ object KashefNative {
     const val KEY_VOICE_CHANNEL = "pr_voice_channel"
     const val ACTION_STOP_ADHAN = "com.kashefaldurar.kashef_aldurar.STOP_ADHAN"
     private var previewPlayer: MediaPlayer? = null
+
+    /** صوت أذان رفعه المستخدم من موبايله: نسخة منه في ملفات التطبيق، محدش يشوفها غيره */
+    const val CUSTOM_VOICE = "custom"
+    private const val REQ_PICK_ADHAN = 4041
+    private const val MAX_CUSTOM_BYTES = 20L * 1024 * 1024
+    private var pendingPick: MethodChannel.Result? = null
+
+    fun customFile(c: Context) = File(c.filesDir, "custom_adhan")
 
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -94,6 +104,9 @@ object KashefNative {
                             .putString(PrayerAlarms.KEY_ADHKAR_TITLES, adhkarTitles.toString())
                             .putString(PrayerAlarms.KEY_ADHKAR_BODIES, adhkarBodies.toString())
                             .putBoolean(PrayerAlarms.KEY_REMIND, remind)
+                            .putBoolean(PrayerAlarms.KEY_PRE_VOICE, call.argument<Boolean>("reminderVoice") ?: true)
+                            .putString(PrayerAlarms.KEY_SW_SOUND, call.argument<String>("salawatSound") ?: "notif")
+                            .putString(PrayerAlarms.KEY_SW_LABEL, call.argument<String>("salawatChannelName") ?: "")
                             .apply()
                         // الإذن بيتطلب بس لما المستخدم يشغّل حاجة محتاجاه، مش أول ما التطبيق يفتح
                         if (alerts || pinned || adhkarM || adhkarE || adhkarS || remind) askNotificationPermission(activity)
@@ -126,6 +139,23 @@ object KashefNative {
                     }
                     "previewAdhan" -> {
                         result.success(preview(ctx, call.argument<String>("raw") ?: ""))
+                    }
+                    "pickAdhanFile" -> {
+                        pendingPick?.success(null)
+                        pendingPick = result
+                        val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("audio/*")
+                        try {
+                            activity.startActivityForResult(i, REQ_PICK_ADHAN)
+                        } catch (_: Exception) {
+                            pendingPick = null
+                            result.success(mapOf("error" to "no_picker"))
+                        }
+                    }
+                    "deleteCustomAdhan" -> {
+                        customFile(ctx).delete()
+                        result.success(true)
                     }
                     "stopAdhanPreview" -> {
                         stopPreview()
@@ -204,7 +234,133 @@ object KashefNative {
 
     /** رقم المورد في res/raw، أو 0 لو الصوت مش في النسخة دي (البناء ماقدرش ينزّله) */
     fun rawId(c: Context, raw: String): Int =
-        if (raw.matches(Regex("adhan_[a-z0-9_]+"))) c.resources.getIdentifier(raw, "raw", c.packageName) else 0
+        if (raw.matches(Regex("(adhan|remind|salawat)_[a-z0-9_]+"))) c.resources.getIdentifier(raw, "raw", c.packageName) else 0
+
+    /** الصوت موجود فعلًا: تسجيل في res/raw، أو ملف المستخدم لو اختار صوته */
+    fun hasVoice(c: Context, voice: String): Boolean =
+        if (voice == CUSTOM_VOICE) customFile(c).length() > 0 else rawId(c, voice) != 0
+
+    /** مشغّل جاهز للصوت (من res/raw أو ملف المستخدم)، أو null لو مش موجود أو مايشتغلش */
+    fun player(c: Context, voice: String, attrs: AudioAttributes): MediaPlayer? {
+        return try {
+            if (voice == CUSTOM_VOICE) {
+                val f = customFile(c)
+                if (f.length() == 0L) return null
+                MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setDataSource(f.absolutePath)
+                    prepare()
+                }
+            } else {
+                val id = rawId(c, voice)
+                if (id == 0) null else MediaPlayer.create(c, id, attrs, 0)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * قناة إشعار بصوت ثابت من res/raw (تذكير «اقتربت صلاة …» أو «صلّوا على النبي»).
+     * أندرويد بيثبّت صوت القناة أول ما تتعمل، فكل صوت ليه قناة. لو الصوت مش موجود: القناة العادية.
+     */
+    fun soundChannel(c: Context, raw: String, label: String): String {
+        val id = rawId(c, raw)
+        if (id == 0) return CH_GENERAL
+        val channel = "kashef_${raw}_v1"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = c.getSystemService(NotificationManager::class.java) ?: return CH_GENERAL
+            if (nm.getNotificationChannel(channel) == null) {
+                val ch = NotificationChannel(channel, label.ifEmpty { raw }, NotificationManager.IMPORTANCE_DEFAULT)
+                // صوت إشعار: بيحترم الصامت
+                ch.setSound(Uri.parse("android.resource://${c.packageName}/$id"),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build())
+                nm.createNotificationChannel(ch)
+            }
+        }
+        return channel
+    }
+
+    /** نتيجة اختيار ملف صوت الأذان (MainActivity بتبعتها هنا) */
+    fun onActivityResult(a: Activity, requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != REQ_PICK_ADHAN) return false
+        val result = pendingPick ?: return true
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return true
+        }
+        val ctx = a.applicationContext
+        val main = Handler(Looper.getMainLooper())
+        Thread {
+            val out = try {
+                importCustom(ctx, uri)
+            } catch (_: Exception) {
+                mapOf("error" to "not_audio")
+            }
+            main.post { result.success(out) }
+        }.start()
+        return true
+    }
+
+    /** بننسخ الملف لملفات التطبيق، ونتأكد إنه صوت بيشتغل قبل ما نستبدل القديم */
+    private fun importCustom(c: Context, uri: Uri): Map<String, Any?> {
+        var name = "audio"
+        var size = -1L
+        c.contentResolver.query(uri, null, null, null, null)?.use { cur ->
+            if (cur.moveToFirst()) {
+                val n = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val s = cur.getColumnIndex(OpenableColumns.SIZE)
+                if (n >= 0) name = cur.getString(n) ?: name
+                if (s >= 0 && !cur.isNull(s)) size = cur.getLong(s)
+            }
+        }
+        if (size > MAX_CUSTOM_BYTES) return mapOf("error" to "too_big")
+        val tmp = File(c.filesDir, "custom_adhan.tmp")
+        c.contentResolver.openInputStream(uri)?.use { input ->
+            tmp.outputStream().use { output ->
+                val buf = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val r = input.read(buf)
+                    if (r < 0) break
+                    total += r
+                    if (total > MAX_CUSTOM_BYTES) {
+                        output.close()
+                        tmp.delete()
+                        return mapOf("error" to "too_big")
+                    }
+                    output.write(buf, 0, r)
+                }
+            }
+        } ?: return mapOf("error" to "not_audio")
+        val ms = try {
+            MediaPlayer().run {
+                setDataSource(tmp.absolutePath)
+                prepare()
+                val d = duration
+                release()
+                d
+            }
+        } catch (_: Exception) {
+            -1
+        }
+        if (ms <= 0) {
+            tmp.delete()
+            return mapOf("error" to "not_audio")
+        }
+        val dest = customFile(c)
+        dest.delete()
+        if (!tmp.renameTo(dest)) {
+            tmp.copyTo(dest, overwrite = true)
+            tmp.delete()
+        }
+        return mapOf("name" to name.substringBeforeLast('.').take(60), "ms" to ms)
+    }
 
     /**
      * قناة الإشعارات بتاعة صوت الأذان المختار. أندرويد بيثبّت صوت القناة أول ما تتعمل ومابيسمحش
@@ -279,12 +435,10 @@ object KashefNative {
 
     private fun preview(c: Context, raw: String): Int? {
         stopPreview()
-        val id = rawId(c, raw)
-        if (id == 0) return null
-        val mp = MediaPlayer.create(c, id, AudioAttributes.Builder()
+        val mp = player(c, raw, AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build(), 0) ?: return null
+            .build()) ?: return null
         previewPlayer = mp
         mp.setOnCompletionListener { stopPreview() }
         mp.start()

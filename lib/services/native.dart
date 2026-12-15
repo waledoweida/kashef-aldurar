@@ -32,6 +32,9 @@ class KashefNative {
     bool adhkarEvening = false,
     bool adhkarSalawat = false,
     bool prayerReminders = false,
+    bool reminderVoice = true,
+    String salawatSound = 'notif',
+    String salawatChannelName = '',
     Map<String, String> adhkarTitles = const {},
     Map<String, String> adhkarBodies = const {},
   }) =>
@@ -50,6 +53,9 @@ class KashefNative {
         'adhkarEvening': adhkarEvening,
         'adhkarSalawat': adhkarSalawat,
         'prayerReminders': prayerReminders,
+        'reminderVoice': reminderVoice,
+        'salawatSound': salawatSound,
+        'salawatChannelName': salawatChannelName,
         'adhkarTitles': adhkarTitles,
         'adhkarBodies': adhkarBodies,
       });
@@ -59,6 +65,12 @@ class KashefNative {
   static Future<int?> previewAdhan(String raw) => _call<int>('previewAdhan', {'raw': raw});
 
   static Future<void> stopAdhanPreview() => _call('stopAdhanPreview');
+
+  /// اختيار ملف صوت من الموبايل يبقى صوت الأذان. بيرجع اسمه ومدته، أو error
+  /// (too_big أكبر من 20 ميجا، not_audio مش صوت، no_picker)، أو null لو المستخدم رجع من غير ما يختار.
+  static Future<Map?> pickAdhanFile() => _call<Map>('pickAdhanFile');
+
+  static Future<void> deleteCustomAdhan() => _call('deleteCustomAdhan');
 
   /// حالة الأذان على الموبايل: هل المنبّه الدقيق مسموح (من غيره ممكن يتأخر دقايق)،
   /// وهل التطبيق مستثنى من توفير البطارية، وهل الإشعارات شغالة. null بره أندرويد.

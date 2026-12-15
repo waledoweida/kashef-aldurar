@@ -27,7 +27,7 @@ const tasbeehList = [
   Dhikr('tahlil', 'لَا إِلَهَ إِلَّا اللَّهُ', 'La ilaha illa Allah'),
   Dhikr('istighfar', 'أَسْتَغْفِرُ اللَّهَ', 'Astaghfirullah'),
   Dhikr('subhan_bihamdih', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 'Subhan Allahi wa bihamdih'),
-  Dhikr('salat', 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ', 'Salawat on the Prophet ﷺ'),
+  Dhikr('salat', 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ', 'Salawat on the Prophet ﷺ'),
   Dhikr('hawqala', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 'La hawla wa la quwwata illa billah'),
 ];
 
@@ -73,8 +73,11 @@ class TasbeehStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveCustom(List<Dhikr> list) =>
-      prefs.setString('tb_custom', jsonEncode([for (final d in list) {'id': d.id, 'text': d.ar}]));
+  Future<void> _saveCustom(List<Dhikr> list) => prefs.setString(
+      'tb_custom',
+      jsonEncode([
+        for (final d in list) {'id': d.id, 'text': d.ar}
+      ]));
 
   /// الأذكار الافتراضية وبعدها أذكار المستخدم
   List<Dhikr> get all => [...tasbeehList, ...customList];

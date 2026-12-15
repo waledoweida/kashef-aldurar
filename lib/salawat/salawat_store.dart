@@ -8,8 +8,11 @@ import '../services/analytics.dart';
 /// هدف التحدّي: مليون صلاة على النبي ﷺ
 const salawatGoal = 1000000;
 
-/// الأهداف اليومية اللي المستخدم يختار منها
-const salawatDailyTargets = [100, 300, 500, 1000, 3000];
+/// الأهداف اليومية الجاهزة، وجنبها خانة «حدد هدفك» لأي رقم تاني
+const salawatDailyTargets = [100, 300, 500, 1000];
+
+/// أكبر هدف يومي يقدر المستخدم يكتبه
+const salawatMaxDailyTarget = 100000;
 
 /// محطات في الطريق للمليون: لما يعدّي واحدة الشاشة بتفرح معاه
 const salawatMilestones = [1000, 10000, 100000, 250000, 500000, 750000, salawatGoal];
@@ -50,7 +53,7 @@ class SalawatStore extends ChangeNotifier {
 
   int get dailyTarget => prefs.getInt('sw_target') ?? 100;
   Future<void> setDailyTarget(int t) async {
-    await prefs.setInt('sw_target', t);
+    await prefs.setInt('sw_target', t.clamp(1, salawatMaxDailyTarget));
     notifyListeners();
   }
 

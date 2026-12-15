@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- أيقونة التطبيق: مصحف مفتوح وهلال دهبي على أخضر. مرسومة بـ tool/draw_icon.py -->
+<!-- أيقونة التطبيق: الصورة اللي اختارها صاحب التطبيق (tool/icon_source.png) على خلفية خضرا.
+     الأحجام بتتعمل بـ tool/make_icon.py. مفيش monochrome لأن الصورة ملوّنة ومش هتطلع كويس بلون واحد. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>
