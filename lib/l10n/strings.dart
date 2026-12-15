@@ -19,6 +19,15 @@ class S {
     return '$n ${t(plural ? 'quran_ayah_few' : 'quran_ayah_one')}';
   }
 
+  /// «5 دقائق» و«15 دقيقة»؛ في الإنجليزي «5 minutes»
+  static String minutes(int n) {
+    if (!isAr) return n == 1 ? '1 minute' : '$n minutes';
+    if (n == 1) return 'دقيقة واحدة';
+    if (n == 2) return 'دقيقتان';
+    final r = n % 100;
+    return '$n ${r >= 3 && r <= 10 ? 'دقائق' : 'دقيقة'}';
+  }
+
   /// «3 عناصر» و«20 عنصر» بنفس قاعدة الآيات
   static String itemCount(int n) {
     final plural = isAr ? (n >= 3 && n <= 10) : n != 1;
@@ -591,6 +600,21 @@ class S {
     'content_section_done': {'ar': 'أتممت الباب', 'en': 'I finished this lesson'},
     'content_section_finished': {'ar': 'انتهى هذا الباب', 'en': 'Lesson finished'},
     'adhkar_remind': {'ar': 'تذكير يومي', 'en': 'Daily reminder'},
+    'pr_remind_section': {'ar': 'تذكيرات الصلاة', 'en': 'Prayer reminders'},
+    'pr_before': {'ar': 'تذكير قبل الأذان', 'en': 'Reminder before the adhan'},
+    'pr_before_sub': {'ar': 'قبل كل أذان بـ {m}', 'en': '{m} before each adhan'},
+    'pr_before_title': {'ar': 'بقي {m} على أذان {p}', 'en': '{m} until the {p} adhan'},
+    'pr_before_body': {'ar': 'تهيّأ للصلاة', 'en': 'Get ready for the prayer'},
+    'pr_after': {'ar': 'تذكير بعد الصلاة', 'en': 'Reminder after the prayer'},
+    'pr_after_sub': {'ar': 'بعد كل أذان بـ {m}', 'en': '{m} after each adhan'},
+    'pr_after_title': {'ar': 'هل صلّيت {p}؟', 'en': 'Have you prayed {p}?'},
+    'pr_after_body': {'ar': 'لا تنسَ أذكار ما بعد الصلاة', 'en': "Don't forget the adhkar after the prayer"},
+    'salawat_notif': {'ar': 'إشعار الصلاة على النبي ﷺ', 'en': 'Salawat notification'},
+    'sw_every_0': {'ar': 'مرة في اليوم', 'en': 'Once a day'},
+    'sw_every_1': {'ar': 'كل ساعة', 'en': 'Every hour'},
+    'sw_every_2': {'ar': 'كل ساعتين', 'en': 'Every 2 hours'},
+    'sw_every_3': {'ar': 'كل 3 ساعات', 'en': 'Every 3 hours'},
+    'sw_every_window': {'ar': 'من 9 صباحًا إلى 9 مساءً', 'en': 'from 9 AM to 9 PM'},
     'adhkar_remind_morning': {'ar': 'وقت أذكار الصباح', 'en': 'Time for the morning adhkar'},
     'adhkar_remind_evening': {'ar': 'وقت أذكار المساء', 'en': 'Time for the evening adhkar'},
     'adhkar_remind_on': {'ar': 'سأذكّرك كل يوم', 'en': 'You will be reminded daily'},

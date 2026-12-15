@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/native.dart';
 import '../l10n/strings.dart';
+import '../salawat/salawat_store.dart';
 import 'adhan_voice.dart';
 import 'cities.dart';
 import 'prayer_times.dart';
@@ -44,6 +45,57 @@ class PrayerSettings extends ChangeNotifier {
   /// بيتعمل في نفس منبّه المواقيت عشان يشتغل والتطبيق مقفول.
   bool get salawatReminder => prefs.getBool('sw_remind') ?? false;
   int get salawatAt => prefs.getInt('sw_remind_at') ?? 21 * 60;
+
+  /// تكرار تذكير الصلاة على النبي ﷺ بالساعات: 0 = مرة في اليوم في [salawatAt]،
+  /// غير كده كل كام ساعة من 9 الصبح لـ 9 بالليل (مش بالليل عشان مايصحّيش حد).
+  int get salawatEvery {
+    final v = prefs.getInt('sw_remind_every') ?? 0;
+    return salawatEveryChoices.contains(v) ? v : 0;
+  }
+
+  static const salawatEveryChoices = [0, 1, 2, 3];
+  static const salawatWindowStart = 9, salawatWindowEnd = 21;
+
+  /// أوقات تذكير الصلاة على النبي في اليوم بالدقايق من نص الليل
+  List<int> get salawatMinutes {
+    final every = salawatEvery;
+    if (every == 0) return [salawatAt];
+    return [for (var h = salawatWindowStart; h <= salawatWindowEnd; h += every) h * 60];
+  }
+
+  Future<void> setSalawatEvery(int hours) async {
+    await prefs.setInt('sw_remind_every', hours);
+    if (!salawatReminder) await prefs.setBool('sw_remind', true);
+    await _changed();
+  }
+
+  /// تذكير قبل الأذان وبعده لكل صلاة من الخمس. قبل الأذان «بقي 10 دقائق على أذان الظهر»،
+  /// وبعده «هل صليت الظهر؟». مقفولين في الأول، والدقايق بيختارها المستخدم.
+  static const beforeChoices = [5, 10, 15, 20, 30];
+  static const afterChoices = [10, 15, 20, 30, 45];
+  bool get remindBefore => prefs.getBool('pr_before') ?? false;
+  int get remindBeforeMin {
+    final v = prefs.getInt('pr_before_min') ?? 10;
+    return beforeChoices.contains(v) ? v : 10;
+  }
+
+  bool get remindAfter => prefs.getBool('pr_after') ?? false;
+  int get remindAfterMin {
+    final v = prefs.getInt('pr_after_min') ?? 20;
+    return afterChoices.contains(v) ? v : 20;
+  }
+
+  Future<void> setRemindBefore(bool v, {int? minutes}) async {
+    await prefs.setBool('pr_before', v);
+    if (minutes != null) await prefs.setInt('pr_before_min', minutes);
+    await _changed();
+  }
+
+  Future<void> setRemindAfter(bool v, {int? minutes}) async {
+    await prefs.setBool('pr_after', v);
+    if (minutes != null) await prefs.setInt('pr_after_min', minutes);
+    await _changed();
+  }
 
   Future<void> setSalawatReminder(bool v) async {
     await prefs.setBool('sw_remind', v);
@@ -128,15 +180,27 @@ class PrayerSettings extends ChangeNotifier {
   Future<void> syncNative() async {
     final now = DateTime.now();
     final days = <Map<String, dynamic>>[];
+    final salawat = salawatReminder ? salawatMinutes : const <int>[];
     for (var i = 0; i < 30; i++) {
       final t = timesFor(DateTime(now.year, now.month, now.day + i));
       final day = DateTime(now.year, now.month, now.day + i);
       days.add({
         for (final p in Prayer.values) p.name: t[p].millisecondsSinceEpoch,
-        if (salawatReminder)
-          'salawat': DateTime(day.year, day.month, day.day, salawatAt ~/ 60, salawatAt % 60).millisecondsSinceEpoch,
+        // تذكيرات الصلاة: المفتاح pre_الصلاة وpost_الصلاة، والوقت جاهز بالملّي ثانية
+        if (remindBefore)
+          for (final p in mainPrayers)
+            'pre_${p.name}': t[p].subtract(Duration(minutes: remindBeforeMin)).millisecondsSinceEpoch,
+        if (remindAfter)
+          for (final p in mainPrayers)
+            'post_${p.name}': t[p].add(Duration(minutes: remindAfterMin)).millisecondsSinceEpoch,
+        // الصلاة على النبي: salawat ثم salawat_1 و salawat_2 ... لو التذكير أكتر من مرة في اليوم
+        for (var k = 0; k < salawat.length; k++)
+          (k == 0 ? 'salawat' : 'salawat_$k'):
+              DateTime(day.year, day.month, day.day, salawat[k] ~/ 60, salawat[k] % 60).millisecondsSinceEpoch,
       });
     }
+    String prayerName(Prayer p) => S.t('p_${p.name}');
+    final mins = S.minutes(remindBeforeMin);
     await KashefNative.setPrayerData(
       days: days,
       names: {for (final p in Prayer.values) p.name: S.t('p_${p.name}')},
@@ -151,10 +215,23 @@ class PrayerSettings extends ChangeNotifier {
       adhkarMorning: adhkarMorning,
       adhkarEvening: adhkarEvening,
       adhkarSalawat: salawatReminder,
+      prayerReminders: remindBefore || remindAfter,
       adhkarTitles: {
         'morning': S.t('adhkar_remind_morning'),
         'evening': S.t('adhkar_remind_evening'),
         'salawat': S.t('salawat_remind_title'),
+        for (final p in mainPrayers) ...{
+          'pre_${p.name}': S.t('pr_before_title').replaceAll('{m}', mins).replaceAll('{p}', prayerName(p)),
+          'post_${p.name}': S.t('pr_after_title').replaceAll('{p}', prayerName(p)),
+        },
+      },
+      // نص الإشعار تحت العنوان: صيغة الصلاة على النبي ﷺ كاملة زي ما هي في المليونية
+      adhkarBodies: {
+        'salawat': salawatForms.first.text,
+        for (final p in mainPrayers) ...{
+          'pre_${p.name}': S.t('pr_before_body'),
+          'post_${p.name}': S.t('pr_after_body'),
+        },
       },
     );
   }

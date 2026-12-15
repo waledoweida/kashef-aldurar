@@ -10,6 +10,7 @@ import '../services/analytics.dart';
 import '../services/native.dart';
 import '../tasbeeh/tasbeeh_screen.dart' show formatCount;
 import '../theme.dart';
+import 'salawat_reminder_tile.dart';
 import 'salawat_stats_screen.dart';
 import 'salawat_store.dart';
 
@@ -445,15 +446,6 @@ class _Summary extends StatelessWidget {
 class _SettingsSheet extends StatelessWidget {
   const _SettingsSheet();
 
-  Future<void> _pickTime(BuildContext context) async {
-    final prayer = AppScope.of(context).prayer;
-    final at = prayer.salawatAt;
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: at ~/ 60, minute: at % 60));
-    if (t == null) return;
-    await prayer.setSalawatAt(t.hour * 60 + t.minute);
-    if (!prayer.salawatReminder) await prayer.setSalawatReminder(true);
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -462,8 +454,6 @@ class _SettingsSheet extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([s, prayer]),
       builder: (context, _) {
-        final at = prayer.salawatAt;
-        final time = TimeOfDay(hour: at ~/ 60, minute: at % 60).format(context);
         return SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -513,29 +503,7 @@ class _SettingsSheet extends StatelessWidget {
                 value: s.vibrate,
                 onChanged: s.setVibrate,
               ),
-              SwitchListTile(
-                key: const ValueKey('salawat_remind'),
-                contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.notifications_active_rounded),
-                title: Text(S.t('adhkar_remind')),
-                subtitle:
-                    Text(prayer.salawatReminder ? '${S.t('salawat_remind_at')} $time' : S.t('salawat_remind_sub')),
-                value: prayer.salawatReminder,
-                onChanged: (v) {
-                  prayer.setSalawatReminder(v);
-                  if (v) Analytics.action('salawat', 'reminder_on');
-                },
-              ),
-              if (prayer.salawatReminder)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    key: const ValueKey('salawat_remind_time'),
-                    onPressed: () => _pickTime(context),
-                    icon: const Icon(Icons.schedule_rounded),
-                    label: Text('${S.t('salawat_change_time')} ($time)'),
-                  ),
-                ),
+              SalawatReminderTile(prayer: prayer, contentPadding: EdgeInsets.zero),
             ]),
           ),
         );

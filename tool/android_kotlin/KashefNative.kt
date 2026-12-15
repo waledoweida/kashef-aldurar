@@ -75,6 +75,8 @@ object KashefNative {
                         val adhkarE = call.argument<Boolean>("adhkarEvening") ?: false
                         val adhkarS = call.argument<Boolean>("adhkarSalawat") ?: false
                         val adhkarTitles = JSONObject((call.argument<Map<String, String>>("adhkarTitles") ?: emptyMap<String, String>()) as Map<*, *>)
+                        val adhkarBodies = JSONObject((call.argument<Map<String, String>>("adhkarBodies") ?: emptyMap<String, String>()) as Map<*, *>)
+                        val remind = call.argument<Boolean>("prayerReminders") ?: false
                         prefs(ctx).edit()
                             .putString(PrayerAlarms.KEY_DAYS, days.toString())
                             .putString(PrayerAlarms.KEY_NAMES, names.toString())
@@ -90,9 +92,11 @@ object KashefNative {
                             .putBoolean(PrayerAlarms.KEY_ADHKAR_E, adhkarE)
                             .putBoolean(PrayerAlarms.KEY_ADHKAR_S, adhkarS)
                             .putString(PrayerAlarms.KEY_ADHKAR_TITLES, adhkarTitles.toString())
+                            .putString(PrayerAlarms.KEY_ADHKAR_BODIES, adhkarBodies.toString())
+                            .putBoolean(PrayerAlarms.KEY_REMIND, remind)
                             .apply()
                         // الإذن بيتطلب بس لما المستخدم يشغّل حاجة محتاجاه، مش أول ما التطبيق يفتح
-                        if (alerts || pinned || adhkarM || adhkarE || adhkarS) askNotificationPermission(activity)
+                        if (alerts || pinned || adhkarM || adhkarE || adhkarS || remind) askNotificationPermission(activity)
                         PrayerAlarms.refresh(ctx)
                         result.success(true)
                     }

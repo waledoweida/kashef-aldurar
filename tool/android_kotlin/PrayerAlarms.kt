@@ -34,6 +34,8 @@ object PrayerAlarms {
     const val KEY_ADHKAR_M = "adhkar_m"
     const val KEY_ADHKAR_E = "adhkar_e"
     const val KEY_ADHKAR_S = "adhkar_s"
+    const val KEY_REMIND = "pr_remind"
+    const val KEY_ADHKAR_BODIES = "adhkar_bodies"
     private const val KEY_ADHKAR_LAST = "adhkar_last"
     const val KEY_ADHKAR_TITLES = "adhkar_titles"
     const val ACTION_FIRE = "com.kashefaldurar.kashef_aldurar.PRAYER_FIRE"
@@ -42,6 +44,8 @@ object PrayerAlarms {
     private const val ADHKAR_M_ID = 7072
     private const val ADHKAR_E_ID = 7073
     private const val ADHKAR_S_ID = 7074
+    private const val PRE_ID = 7080
+    private const val POST_ID = 7090
 
     // تذكير الأذكار: الصباح بعد الفجر بنص ساعة، والمساء بعد العصر بربع ساعة
     private const val MORNING_AFTER_FAJR = 30 * 60_000L
@@ -62,21 +66,30 @@ object PrayerAlarms {
         return null
     }
 
-    /** كل التذكيرات المفعّلة في الأيام المحفوظة مترتبة بالوقت: أذكار الصباح والمساء والصلاة على النبي */
+    /**
+     * كل التذكيرات المفعّلة في الأيام المحفوظة مترتبة بالوقت: أذكار الصباح والمساء، والصلاة على النبي
+     * (salawat وsalawat_1 ... لو أكتر من مرة في اليوم)، وقبل الأذان وبعده (pre_الصلاة وpost_الصلاة).
+     * أوقات الصلاة على النبي وقبل وبعد الصلاة بتوصل جاهزة من Dart.
+     */
     private fun allAdhkar(c: Context): List<Next> {
         val p = KashefNative.prefs(c)
         val m = p.getBoolean(KEY_ADHKAR_M, false)
         val e = p.getBoolean(KEY_ADHKAR_E, false)
         val s = p.getBoolean(KEY_ADHKAR_S, false)
-        if (!m && !e && !s) return emptyList()
+        val r = p.getBoolean(KEY_REMIND, false)
+        if (!m && !e && !s && !r) return emptyList()
         val days = try { JSONArray(p.getString(KEY_DAYS, "[]")) } catch (_: Exception) { JSONArray() }
         val list = mutableListOf<Next>()
         for (i in 0 until days.length()) {
             val d = days.getJSONObject(i)
             if (m && d.optLong("fajr", 0) > 0) list.add(Next("morning", d.getLong("fajr") + MORNING_AFTER_FAJR))
             if (e && d.optLong("asr", 0) > 0) list.add(Next("evening", d.getLong("asr") + EVENING_AFTER_ASR))
-            // وقت تذكير الصلاة على النبي بيوصل جاهز من Dart في كل يوم (المفتاح salawat)
-            if (s && d.optLong("salawat", 0) > 0) list.add(Next("salawat", d.getLong("salawat")))
+            for (k in d.keys()) {
+                val t = d.optLong(k, 0)
+                if (t <= 0) continue
+                if (s && (k == "salawat" || k.startsWith("salawat_"))) list.add(Next("salawat", t))
+                else if (r && (k.startsWith("pre_") || k.startsWith("post_"))) list.add(Next(k, t))
+            }
         }
         return list.sortedBy { it.at }
     }
@@ -85,8 +98,8 @@ object PrayerAlarms {
     fun nextAdhkar(c: Context, after: Long = System.currentTimeMillis()): Next? =
         allAdhkar(c).firstOrNull { it.at > after }
 
-    private fun adhkarTitle(c: Context, kind: String): String =
-        try { JSONObject(KashefNative.prefs(c).getString(KEY_ADHKAR_TITLES, "{}")!!).optString(kind, "") } catch (_: Exception) { "" }
+    private fun adhkarText(c: Context, key: String, kind: String): String =
+        try { JSONObject(KashefNative.prefs(c).getString(key, "{}")!!).optString(kind, "") } catch (_: Exception) { "" }
 
     fun name(c: Context, key: String): String =
         try { JSONObject(KashefNative.prefs(c).getString(KEY_NAMES, "{}")!!).optString(key, key) } catch (_: Exception) { key }
@@ -106,17 +119,33 @@ object PrayerAlarms {
         val n = next(c)
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.cancel(firePending(c))
-        val prayerAt = if ((p.getBoolean(KEY_ALERTS, false) || p.getBoolean(KEY_PINNED, false)) && n != null) n.at else null
-        // منبّه واحد برضه: لأقرب حاجة فيهم (صلاة أو تذكير أذكار)
+        val alerts = p.getBoolean(KEY_ALERTS, false)
+        val prayerAt = if ((alerts || p.getBoolean(KEY_PINNED, false)) && n != null) n.at else null
+        // منبّه واحد برضه: لأقرب حاجة فيهم (صلاة أو تذكير)
         val at = listOfNotNull(prayerAt, nextAdhkar(c)?.at).minOrNull()
-        if (at != null) {
-            // من أندرويد 12 المنبّه الدقيق محتاج إذن؛ لو مش موجود بنستخدم العادي (ممكن يتأخر دقيقة أو اتنين)
-            val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, firePending(c))
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, firePending(c))
-        }
+        if (at != null) schedule(c, am, at, firePending(c), adhan = alerts && at == prayerAt)
         updatePinned(c, n)
         PrayerWidgetProvider.updateAll(c)
+    }
+
+    /**
+     * الأذان نفسه بمنبّه «ساعة منبّه» (setAlarmClock): ده النوع اللي أندرويد بيصحّي الموبايل عليه في
+     * نفس الثانية حتى في وضع توفير الطاقة، ومش بيتأجل زي المنبّهات العادية (اللي في Doze ممكن تتأخر
+     * لحد 9 دقايق لو في منبّه تاني قبلها، زي تذكير قبل الأذان). عيبه أيقونة المنبّه فوق في الشريط.
+     * التذكيرات بمنبّه دقيق عادي. ولو إذن المنبّه الدقيق مقفول (أندرويد 12+) مفيش غير العادي.
+     */
+    private fun schedule(c: Context, am: AlarmManager, at: Long, pi: PendingIntent, adhan: Boolean) {
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        try {
+            when {
+                exact && adhan -> am.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(c)), pi)
+                exact -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (_: SecurityException) {
+            // الإذن اتسحب بين الفحص والجدولة
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
     }
 
     private fun updatePinned(c: Context, n: Next?) {
@@ -153,9 +182,7 @@ object PrayerAlarms {
     /** «تجربة الأذان»: نفس نوع المنبّه ونفس طريقة التشغيل بتاعة وقت الصلاة بالظبط */
     fun scheduleTest(c: Context, at: Long, title: String, body: String) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-        if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, testPending(c, title, body))
-        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, testPending(c, title, body))
+        schedule(c, am, at, testPending(c, title, body), adhan = true)
     }
 
     fun onFire(c: Context) {
@@ -173,12 +200,16 @@ object PrayerAlarms {
         val dueAdhkar = allAdhkar(c).filter { it.at > from && it.at <= now + 60_000 }
         if (dueAdhkar.isNotEmpty()) p.edit().putLong(KEY_ADHKAR_LAST, dueAdhkar.last().at).apply()
         for (a in dueAdhkar) {
-            val id = when (a.key) {
-                "morning" -> ADHKAR_M_ID
-                "evening" -> ADHKAR_E_ID
+            val id = when {
+                a.key == "morning" -> ADHKAR_M_ID
+                a.key == "evening" -> ADHKAR_E_ID
+                a.key.startsWith("pre_") -> PRE_ID + MAIN.indexOf(a.key.removePrefix("pre_")).coerceAtLeast(0)
+                a.key.startsWith("post_") -> POST_ID + MAIN.indexOf(a.key.removePrefix("post_")).coerceAtLeast(0)
                 else -> ADHKAR_S_ID
             }
-            KashefNative.show(c, KashefNative.CH_GENERAL, id, adhkarTitle(c, a.key), "")
+            val title = adhkarText(c, KEY_ADHKAR_TITLES, a.key)
+            if (title.isEmpty()) continue
+            KashefNative.show(c, KashefNative.CH_GENERAL, id, title, adhkarText(c, KEY_ADHKAR_BODIES, a.key))
         }
         refresh(c)
     }
