@@ -31,7 +31,9 @@ class KashefNative {
     bool adhkarMorning = false,
     bool adhkarEvening = false,
     bool adhkarSalawat = false,
+    bool prayerReminders = false,
     Map<String, String> adhkarTitles = const {},
+    Map<String, String> adhkarBodies = const {},
   }) =>
       _call('setPrayerData', {
         'days': days,
@@ -47,7 +49,9 @@ class KashefNative {
         'adhkarMorning': adhkarMorning,
         'adhkarEvening': adhkarEvening,
         'adhkarSalawat': adhkarSalawat,
+        'prayerReminders': prayerReminders,
         'adhkarTitles': adhkarTitles,
+        'adhkarBodies': adhkarBodies,
       });
 
   /// معاينة صوت أذان من res/raw قبل اختياره. بترجع مدته بالملّي ثانية (null لو الملف مش موجود).

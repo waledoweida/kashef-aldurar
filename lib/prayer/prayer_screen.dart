@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../l10n/strings.dart';
+import '../salawat/salawat_reminder_tile.dart';
 import '../services/analytics.dart';
 import '../services/native.dart';
 import '../theme.dart';
@@ -242,11 +243,74 @@ class _PrayerScreenState extends State<PrayerScreen> with WidgetsBindingObserver
                 ),
               ]),
             ),
+            const SizedBox(height: 12),
+            Card(
+              key: const ValueKey('pr_remind_card'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                ListTile(
+                  title: Text(S.t('pr_remind_section'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+                ..._reminder(
+                  key: 'pr_before',
+                  icon: Icons.alarm_rounded,
+                  on: s.remindBefore,
+                  minutes: s.remindBeforeMin,
+                  choices: PrayerSettings.beforeChoices,
+                  set: s.setRemindBefore,
+                ),
+                ..._reminder(
+                  key: 'pr_after',
+                  icon: Icons.mosque_rounded,
+                  on: s.remindAfter,
+                  minutes: s.remindAfterMin,
+                  choices: PrayerSettings.afterChoices,
+                  set: s.setRemindAfter,
+                ),
+                SalawatReminderTile(prayer: s),
+                const SizedBox(height: 8),
+              ]),
+            ),
           ]);
         },
       ),
     );
   }
+
+  /// تذكير قبل الأذان أو بعده: مفتاح التشغيل، وتحته الدقايق لو شغّال
+  List<Widget> _reminder({
+    required String key,
+    required IconData icon,
+    required bool on,
+    required int minutes,
+    required List<int> choices,
+    required Future<void> Function(bool on, {int? minutes}) set,
+  }) =>
+      [
+        SwitchListTile(
+          key: ValueKey(key),
+          secondary: Icon(icon),
+          title: Text(S.t(key)),
+          subtitle: Text(S.t('${key}_sub').replaceAll('{m}', S.minutes(minutes))),
+          value: on,
+          onChanged: (v) {
+            set(v);
+            Analytics.action('prayer', v ? '${key}_on' : '${key}_off');
+          },
+        ),
+        if (on)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [
+              for (final m in choices)
+                ChoiceChip(
+                  key: ValueKey('${key}_$m'),
+                  label: Text(S.minutes(m)),
+                  selected: minutes == m,
+                  onSelected: (_) => set(true, minutes: m),
+                ),
+            ]),
+          ),
+      ];
 
   /// تحت تنبيه الأذان: الأذان في الصامت، وأي حاجة على الموبايل ممكن تمنعه أو تأخّره، وزرار التجربة
   List<Widget> _adhanExtras(PrayerSettings s) {
