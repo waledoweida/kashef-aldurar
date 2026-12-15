@@ -331,7 +331,8 @@ class _Milestones extends StatelessWidget {
   }
 }
 
-/// الزرار الكبير: الضغط في أي حتة فيه بيعدّ صلاة، والحلقة الدهبي بتكمل مع الهدف اليومي
+/// الزرار الكبير: الضغط في أي حتة فيه بيعدّ صلاة. من غير حلقة حواليه (صاحب التطبيق طلب شيلها)،
+/// والتقدّم مع الهدف اليومي ظاهر في السطر اللي تحت العدد
 class _TapButton extends StatelessWidget {
   final SalawatStore store;
   final VoidCallback onTap;
@@ -355,18 +356,9 @@ class _TapButton extends StatelessWidget {
           width: size,
           height: size,
           child: Stack(alignment: Alignment.center, children: [
-            SizedBox.expand(
-              child: CircularProgressIndicator(
-                value: target > 0 ? math.min(today / target, 1.0) : 0,
-                strokeWidth: 12,
-                color: AppColors.gold,
-                backgroundColor: AppColors.gold.withValues(alpha: 0.15),
-                strokeCap: StrokeCap.round,
-              ),
-            ),
             Container(
-              width: size - 40,
-              height: size - 40,
+              width: size - 16,
+              height: size - 16,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const RadialGradient(colors: [AppColors.green, AppColors.greenDark]),
@@ -446,6 +438,14 @@ class _Summary extends StatelessWidget {
 class _SettingsSheet extends StatelessWidget {
   const _SettingsSheet();
 
+  /// «حدد هدفك»: المستخدم يكتب أي عدد في اليوم من 1 لـ [salawatMaxDailyTarget]
+  Future<void> _customGoal(BuildContext context, SalawatStore s) async {
+    final v = await showDialog<int>(context: context, builder: (_) => _CustomGoalDialog(initial: s.dailyTarget));
+    if (v == null) return;
+    await s.setDailyTarget(v);
+    Analytics.action('salawat', 'target_custom');
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -485,6 +485,16 @@ class _SettingsSheet extends StatelessWidget {
                     selected: s.dailyTarget == t,
                     onSelected: (_) => s.setDailyTarget(t),
                   ),
+                // أي رقم تاني: لو مختار رقم خاص بيظهر هو نفسه، ولو لأ «حدد هدفك»
+                ChoiceChip(
+                  key: const ValueKey('salawat_target_custom'),
+                  avatar: const Icon(Icons.edit_rounded, size: 18),
+                  label: Text(salawatDailyTargets.contains(s.dailyTarget)
+                      ? S.t('salawat_custom_goal')
+                      : formatCount(s.dailyTarget)),
+                  selected: !salawatDailyTargets.contains(s.dailyTarget),
+                  onSelected: (_) => _customGoal(context, s),
+                ),
               ]),
               const SizedBox(height: 6),
               SwitchListTile(
@@ -545,6 +555,71 @@ class SalawatVirtueScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _CustomGoalDialog extends StatefulWidget {
+  final int initial;
+  const _CustomGoalDialog({required this.initial});
+
+  @override
+  State<_CustomGoalDialog> createState() => _CustomGoalDialogState();
+}
+
+class _CustomGoalDialogState extends State<_CustomGoalDialog> {
+  late final _c =
+      TextEditingController(text: salawatDailyTargets.contains(widget.initial) ? '' : widget.initial.toString());
+  bool _bad = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  /// بيقبل الأرقام العربي (٠١٢) والإنجليزي
+  int? get _value {
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    final t = _c.text.trim().split('').map((ch) {
+      final i = ar.indexOf(ch);
+      return i >= 0 ? '$i' : ch;
+    }).join();
+    return int.tryParse(t);
+  }
+
+  void _save() {
+    final v = _value;
+    if (v == null || v < 1 || v > salawatMaxDailyTarget) {
+      setState(() => _bad = true);
+      return;
+    }
+    Navigator.pop(context, v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(S.t('salawat_custom_goal')),
+      content: TextField(
+        key: const ValueKey('salawat_custom_input'),
+        controller: _c,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]')), LengthLimitingTextInputFormatter(6)],
+        decoration: InputDecoration(
+          hintText: S.t('salawat_custom_goal_hint'),
+          errorText: _bad ? S.t('salawat_custom_goal_range') : null,
+        ),
+        onChanged: (_) {
+          if (_bad) setState(() => _bad = false);
+        },
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(S.t('tasbeeh_cancel'))),
+        FilledButton(key: const ValueKey('salawat_custom_save'), onPressed: _save, child: Text(S.t('save'))),
+      ],
     );
   }
 }

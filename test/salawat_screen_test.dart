@@ -109,4 +109,37 @@ void main() {
     await goBack(tester);
     await goBack(tester);
   });
+
+  testWidgets('حدد هدفك: أي رقم بدل 3,000، ومفيش حلقة حوالين الزرار', (tester) async {
+    await pumpApp(tester);
+    await openFeature(tester, 'salawat');
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('salawat_tap')), matching: find.byType(CircularProgressIndicator)),
+        findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('salawat_settings_open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('salawat_target_3000')), findsNothing);
+    final custom = find.byKey(const ValueKey('salawat_target_custom'));
+    expect(find.descendant(of: custom, matching: find.text('حدد هدفك')), findsOneWidget);
+
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    // رقم بره الحدود: رسالة، والهدف مايتغيرش
+    await tester.enterText(find.byKey(const ValueKey('salawat_custom_input')), '0');
+    await tester.tap(find.byKey(const ValueKey('salawat_custom_save')));
+    await tester.pumpAndSettle();
+    expect(find.text('اكتب رقمًا من 1 إلى 100,000'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('salawat_custom_input')), '٢٥٠٠');
+    await tester.tap(find.byKey(const ValueKey('salawat_custom_save')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: custom, matching: find.text('2,500')), findsOneWidget);
+
+    await goBack(tester); // يقفل الإعدادات
+    expect(textOf(tester, 'salawat_goal'), 'هدفك اليوم 2,500');
+    await goBack(tester);
+  });
 }

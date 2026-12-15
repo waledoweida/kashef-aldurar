@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kashef_aldurar/prayer/prayer_settings.dart';
 import 'package:kashef_aldurar/salawat/salawat_screen.dart' show salawatEtaText;
 import 'package:kashef_aldurar/salawat/salawat_store.dart';
+import 'package:kashef_aldurar/tasbeeh/tasbeeh_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -34,6 +35,8 @@ void main() {
     final ibrahimi = salawatForms.firstWhere((f) => f.id == 'ibrahimi').text;
     expect(ibrahimi, items['23.1']);
     expect(salawatForms.first.text, 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ');
+    // نفس الصيغة في ذكر السبحة
+    expect(tasbeehList.firstWhere((d) => d.id == 'salat').ar, salawatForms.first.text);
   });
 
   test('الضغط بيزوّد الإجمالي وعدّ النهارده، والباقي للمليون بيقل', () async {

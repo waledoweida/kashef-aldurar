@@ -1,4 +1,4 @@
-# بيرسم أيقونة التطبيق (مصحف مفتوح وهلال) بالكود. التشغيل: python3 tool/draw_icon.py /tmp/out
+# الأيقونة القديمة (مصحف مفتوح وهلال) مرسومة بالكود. اتبدلت بصورة صاحب التطبيق (tool/make_icon.py). التشغيل: python3 tool/draw_icon.py /tmp/out
 # وبعدين الأحجام بتتعمل في tool/android_res (mipmap-* و drawable-*).
 import math, sys
 from PIL import Image, ImageDraw, ImageFilter
