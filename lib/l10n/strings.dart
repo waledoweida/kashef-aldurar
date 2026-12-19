@@ -696,5 +696,10 @@ class S {
     'theme_system': {'ar': 'مثل إعدادات الهاتف', 'en': 'Follow system'},
     'theme_light': {'ar': 'فاتح', 'en': 'Light'},
     'theme_dark': {'ar': 'داكن', 'en': 'Dark'},
+    'privacy_policy': {'ar': 'سياسة الخصوصية', 'en': 'Privacy policy'},
+    'privacy_policy_sub': {
+      'ar': 'ما يحفظه التطبيق على هاتفك وما يُرسَل منه',
+      'en': 'What the app keeps on your phone and what it sends'
+    },
   };
 }
