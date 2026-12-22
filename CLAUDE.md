@@ -38,7 +38,7 @@
 - الشغل على فرع `dev`، والدمج في `main` بـ Pull Request. **ممنوع force-push على main أو dev.**
 - GitHub Actions:
   1. `check.yml`: كل push — `tool/check_rules.sh` + `flutter analyze` + `flutter test`.
-  2. `build.yml`: main وdev — APK + AAB، ورقم البناء = `github.run_number` (بيزيد لوحده).
+  2. `build.yml`: **يدوي بس**، أو `[build]` في رسالة الـcommit — APK + AAB. رقم البناء = أكبر رقم في الـ tags + 1.
      main = Release رسمي، dev = pre-release تجريبي.
   3. `device-test.yml`: main أو يدوي — المحاكي يمشي في كل الشاشات ويطلّع صور (Artifact `screenshots`).
 - قبل كل نسخة: `python3 tool/new_release.py X.Y.Z` (رقم جديد + `release_notes/X.Y.Z.md` + `CHANGELOG.md`)
@@ -55,3 +55,8 @@
   صور الشاشات في الاختبار بتتاخد بـ `adb screencap` من برّه.
 - الاعتماد على نسخة فلاتر بتتغيّر لوحدها (`channel: stable` من غير رقم).
 - تحديث إجباري، أو ميزة بتقف تمامًا لو مفيش نت (لازم رسالة واضحة والباقي شغال).
+
+## البناء على اللاب توب (الأساس من 22 ديسمبر 2026، بطلب وليد)
+- أي بناء بيتعمل على لاب توب وليد: `Build-Kashef.bat` في فولدر `Projects`، من آخر commit على `dev`. GitHub احتياطي بس وبعد إذنه.
+- رقم البناء مشترك بين المكانين. بناء اللاب توب الناجح بيحط tag اسمه `local-N`، وماتمسحش الـ tags دي.
+- أصوات الأذان على اللاب توب نسخة محفوظة من بناء 53 (من غير ffmpeg). لو `tool/fetch_sounds.py` اتغيّر، السكربت بيقف لحد ما تتجدد.

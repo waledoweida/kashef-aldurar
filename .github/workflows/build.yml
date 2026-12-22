@@ -1,7 +1,8 @@
 name: Build APK + AAB
 
 # بناء نسخة: APK للتجربة على أي موبايل، وAAB لجوجل بلاي.
-# رقم البناء = رقم التشغيل ده، فبيزيد لوحده ومايتكررش أبدًا (جوجل بلاي بيرفض رقم اتكرر).
+# بيشتغل يدوي بس، أو لما رسالة الـcommit يبقى فيها [build]. البناء العادي على اللاب توب.
+# رقم البناء = أكبر رقم في الـ tags + 1، مشترك مع اللاب توب (tag اسمه local-N)، فمايتكررش (جوجل بلاي بيرفض رقم اتكرر).
 # على main: نسخة رسمية في Releases. على dev: نسخة تجريبية (pre-release) عشان تتجرب قبل الدمج.
 on:
   push:
@@ -17,10 +18,21 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
-    env:
-      BUILD_NUMBER: ${{ github.run_number }}
     steps:
+      - name: Build number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          tags="$(gh api --paginate "repos/${{ github.repository }}/tags?per_page=100" --jq '.[].name')"
+          last="$(printf '%s\n' "$tags" | sed -nE 's/^(dev-b|v[0-9.]+-b|local-)([0-9]+)$/\2/p' | sort -n | tail -1)"
+          n=$(( ${last:-0} + 1 ))
+          if [ "$n" -lt "${{ github.run_number }}" ]; then n=${{ github.run_number }}; fi
+          echo "BUILD_NUMBER=$n" >> "$GITHUB_ENV"
+          echo "build number: $n"
+
       - uses: actions/checkout@v5
 
       # Java 21: أدوات lint في أندرويد بتستخدم دوال من Java 21 وبتقع على 17
@@ -127,7 +139,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: kashef-aldurar-b${{ github.run_number }}
+          name: kashef-aldurar-b${{ env.BUILD_NUMBER }}
           path: |
             out/
             build/symbols/
@@ -148,8 +160,8 @@ jobs:
       - name: Publish (Releases)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name == 'main' && format('v{0}-b{1}', steps.v.outputs.name, github.run_number) || format('dev-b{0}', github.run_number) }}
-          name: ${{ github.ref_name == 'main' && format('كاشف الدرر {0} (بناء {1})', steps.v.outputs.name, github.run_number) || format('كاشف الدرر تجريبي (بناء {0})', github.run_number) }}
+          tag_name: ${{ github.ref_name == 'main' && format('v{0}-b{1}', steps.v.outputs.name, env.BUILD_NUMBER) || format('dev-b{0}', env.BUILD_NUMBER) }}
+          name: ${{ github.ref_name == 'main' && format('كاشف الدرر {0} (بناء {1})', steps.v.outputs.name, env.BUILD_NUMBER) || format('كاشف الدرر تجريبي (بناء {0})', env.BUILD_NUMBER) }}
           prerelease: ${{ github.ref_name != 'main' }}
           body_path: notes.md
           files: out/*
